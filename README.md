@@ -4,7 +4,7 @@ A self-hosted Ubuntu home server rebuilt as code: Ansible configures the host, k
 
 [![lint](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml/badge.svg)](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml)
 
-> **Status:** Phase 1 in progress: `common` and `hardening` roles written, first dry run pending. See the [roadmap](#roadmap).
+> **Status:** Phase 1 in progress: `common` and `hardening` applied to the server and idempotent (second run: `changed=0`). See the [roadmap](#roadmap).
 
 ## Architecture
 
