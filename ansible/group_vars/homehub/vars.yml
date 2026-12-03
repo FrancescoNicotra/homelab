@@ -1,0 +1,9 @@
+# Non-secret variables for the home server.
+# Secrets live next to this file in secrets.sops.yml (SOPS + age).
+
+homehub_lan_cidr: 192.168.1.0/24
+homehub_lan_ip: 192.168.1.253
+homehub_timezone: Etc/UTC # current server value; UTC keeps logs and cron unambiguous
+
+# Internal domain served by Traefik with Let's Encrypt (DNS-01 on Cloudflare).
+homehub_internal_domain: home.francesconicotra.com

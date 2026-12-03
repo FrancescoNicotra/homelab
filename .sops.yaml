@@ -1,0 +1,10 @@
+# SOPS creation rules. Public age key only: the private key lives outside the
+# repository (~/.config/sops/age/keys.txt on the admin machine, plus an offline copy).
+creation_rules:
+  # Kubernetes Secrets: encrypt only the payload, keep metadata readable for diffs.
+  - path_regex: ^clusters/.*\.sops\.ya?ml$
+    encrypted_regex: ^(data|stringData)$
+    age: age1g2tyx9pnywkrp9c3ck0v7m6egervjqt4ak72nee7990w24mvx4wq55gd86
+  # Everything else (Ansible group_vars, misc): encrypt every value.
+  - path_regex: \.sops\.ya?ml$
+    age: age1g2tyx9pnywkrp9c3ck0v7m6egervjqt4ak72nee7990w24mvx4wq55gd86

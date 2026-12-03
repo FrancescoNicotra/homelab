@@ -1,0 +1,25 @@
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0
+    hooks:
+      - id: gitleaks
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-merge-conflict
+      - id: detect-private-key
+  - repo: https://github.com/adrienverge/yamllint
+    rev: v1.38.0
+    hooks:
+      - id: yamllint
+  - repo: local
+    hooks:
+      # Refuse to commit a *.sops.yml file that is not actually encrypted.
+      - id: sops-encrypted
+        name: ensure *.sops.yml files are encrypted
+        entry: scripts/check-sops-encrypted.sh
+        language: script
+        files: \.sops\.ya?ml$
+        exclude: ^\.sops\.yaml$

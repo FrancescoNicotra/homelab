@@ -1,0 +1,32 @@
+# --- Secrets: never commit plaintext ---
+*.dec
+*.dec.*
+*.decrypted.*
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+keys.txt
+age.agekey
+
+# Kubernetes credentials
+kubeconfig
+*.kubeconfig
+.kube/
+
+# Ansible
+*.retry
+.ansible/
+ansible/collections/ansible_collections/
+
+# Local tooling / OS
+.venv/
+__pycache__/
+.DS_Store
+*.swp
+.vscode/
+.idea/
+
+# Rendered manifests produced by scripts/validate.sh
+.rendered/

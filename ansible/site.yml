@@ -1,0 +1,10 @@
+# Entry point: converge the home server to the state described in this repository.
+# Roles are added phase by phase (see docs/architecture.md and the README roadmap).
+#
+#   ansible-playbook site.yml --check --diff -K   # dry run
+#   ansible-playbook site.yml -K                  # apply
+- name: Converge homehub
+  hosts: homehub
+  become: true
+  gather_facts: true
+  roles: []

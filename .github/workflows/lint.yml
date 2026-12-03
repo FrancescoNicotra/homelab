@@ -1,0 +1,64 @@
+name: lint
+
+# Validation only. This workflow never deploys: ArgoCD pulls changes from inside the cluster.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  yaml:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet yamllint
+      - run: yamllint --strict .
+
+  ansible:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ansible
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet ansible-core ansible-lint
+      - run: ansible-galaxy collection install -r requirements.yml -p collections
+      - run: ansible-lint
+
+  kubernetes:
+    runs-on: ubuntu-latest
+    env:
+      KUBECONFORM_VERSION: v0.7.0
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kubeconform
+        run: |
+          curl -sSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" \
+            | tar -xz -C /usr/local/bin kubeconform
+      - name: Validate manifests
+        run: |
+          manifests=$(find clusters -type f \( -name '*.yaml' -o -name '*.yml' \) \
+            ! -name '*.sops.*' ! -name 'kustomization.yaml' ! -name 'values*.yaml')
+          if [ -z "$manifests" ]; then echo "no manifests yet"; exit 0; fi
+          # shellcheck disable=SC2086
+          kubeconform -strict -summary -ignore-missing-schemas \
+            -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+            $manifests
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: SOPS files are encrypted
+        run: |
+          files=$(git ls-files '*.sops.yml' '*.sops.yaml' ':!:.sops.yaml')
+          if [ -n "$files" ]; then scripts/check-sops-encrypted.sh $files; fi
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
