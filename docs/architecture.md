@@ -84,3 +84,4 @@ kubelet runs with `system-reserved`, `kube-reserved` and eviction thresholds, so
 | 2026-12-03 | Immich clean install | Migrating the 227 MB library was not worth the risk |
 | 2026-12-03 | Keep Ubuntu 24.04 LTS | Reinstall: no USB stick, and nothing to gain (supported to 2029) |
 | 2026-12-03 | Grafana Alloy instead of Promtail | Promtail reached end of life |
+| 2026-12-03 | Post-quantum age key (ML-KEM-768 + X25519 hybrid) for SOPS | Classic X25519: smaller and widely supported, but not quantum-resistant. Every tool that decrypts (Ansible, KSOPS in ArgoCD) must ship a SOPS/age version that understands `age1pq1` recipients. |
