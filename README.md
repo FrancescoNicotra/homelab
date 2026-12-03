@@ -2,7 +2,9 @@
 
 A self-hosted Ubuntu home server rebuilt as code: Ansible configures the host, k3s runs the apps, ArgoCD keeps the cluster in sync with this repository, and every service has an SLO, a dashboard and an alert that leads to a runbook.
 
-> **Status:** Phase 0 (repository and tooling). See the [roadmap](#roadmap).
+[![lint](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml/badge.svg)](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml)
+
+> **Status:** Phase 0 done, Phase 1 (Ansible foundations) next. See the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -69,7 +71,7 @@ Edit secrets with `sops ansible/group_vars/homehub/secrets.sops.yml`.
 
 ## Roadmap
 
-- [ ] **Phase 0** Repository, tooling, SOPS, CI. Done when CI is green and gitleaks finds nothing.
+- [x] **Phase 0** Repository, tooling, SOPS, CI. Done when CI is green and gitleaks finds nothing.
 - [ ] **Phase 1** Ansible foundations: hardening, native WireGuard, host services. Done when a second run reports 0 changes.
 - [ ] **Phase 2** k3s + ArgoCD + cert-manager. Done when a commit on `main` changes an app with no manual `kubectl apply`.
 - [ ] **Phase 3** Migrate Immich, Amorini and CouchDB, then remove Docker and Caddy. Done when nothing runs that is not defined here.
