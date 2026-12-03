@@ -4,5 +4,8 @@ exclude_paths:
   - clusters/
   - docs/
   - .rendered/
+  # Galaxy collections installed by requirements.yml are third-party code.
+  - ansible/collections/
+  - collections/
   - "**/*.sops.yml"
 offline: false
