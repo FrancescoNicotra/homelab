@@ -59,6 +59,23 @@ Internal hostnames live under `*.home.francesconicotra.com`.
 - cert-manager proves ownership with a DNS-01 TXT record through the Cloudflare API, so Let's Encrypt certificates are valid on every device.
 - No public A record and no open port are needed.
 
+## Security model
+
+Goal: every service and every byte of data is reachable only by two people, the admin and their partner.
+Defence is layered, so a mistake in one layer does not expose the data.
+
+| Layer | Control | Status |
+| --- | --- | --- |
+| Internet edge | The router forwards only 51820/udp (WireGuard). WireGuard drops unauthenticated packets silently, so the server is invisible to scanners. | Router config to verify (manual, outside this repo) |
+| VPN | One WireGuard peer per device; keys in SOPS. A lost phone is revoked by deleting its peer and re-running the playbook. | Phase 1 (`wireguard` role) |
+| Home LAN | Treated as **trusted** (decision 2026-12-03): devices on the home network reach SSH (key only), Samba (password, `valid users`) and the web apps, which still require a login. | In place |
+| Host firewall | UFW default deny; every open port is listed with a reason in `roles/hardening`. Docker-published ports bypass UFW (CouchDB 5984 today): fixed when CouchDB moves into k3s. | Phase 1 done; CouchDB in Phase 3 |
+| Identity | **Authelia** in front of every web app: two users, passkey or TOTP second factor. Immich, Grafana and ArgoCD log in through OIDC; apps without their own login (voice_translator, Prometheus) sit behind forward-auth. Admin tools allowed only to the `admins` group. | Phase 2 |
+| Admin access | SSH key only, no root login, `MaxAuthTries 3`, fail2ban; `sudo` needs a password. The partner gets app accounts, never a shell. | Done (Phase 1) |
+| Transport | HTTPS everywhere (Let's Encrypt via DNS-01), WireGuard on the wire. | Phase 2 |
+| Data at rest | App data on a LUKS volume unlocked at boot by the TPM2 chip: protects a disk removed from the machine, not the whole machine stolen. Backups encrypted by restic. | Phase 3 (volume), Phase 5 (backups) |
+| Repository | Public, but no secrets (SOPS with a post-quantum age key, gitleaks in pre-commit and CI) and no personal data. | Done |
+
 ## Memory budget
 
 | Component | Estimate |
@@ -66,10 +83,11 @@ Internal hostnames live under `*.home.francesconicotra.com`.
 | OS, systemd services, Samba, dnsmasq, WireGuard | ~0.5 GB |
 | k3s (server + containerd) | ~0.7 GB |
 | ArgoCD (no Dex, no notifications) | ~0.4 GB |
+| Authelia (file-based users, SQLite) | ~0.1 GB |
 | Immich server + CNPG Postgres + Valkey + ML (lazy unload) | ~1.0–1.5 GB |
 | Prometheus (7d retention) + Grafana + Alertmanager + Loki + Alloy | ~1.1 GB |
 | Amorini + CouchDB | ~0.3 GB |
-| **Total (steady state)** | **~4.0–4.5 GB of 5.7 GB** |
+| **Total (steady state)** | **~4.1–4.6 GB of 5.7 GB** |
 | voice_translator (host, outside the budget) | 0.4 GB idle, several GB while running a job |
 
 kubelet runs with `system-reserved`, `kube-reserved` and eviction thresholds, so a voice_translator spike evicts low-priority pods instead of freezing the node.
@@ -84,4 +102,8 @@ kubelet runs with `system-reserved`, `kube-reserved` and eviction thresholds, so
 | 2026-12-03 | Immich clean install | Migrating the 227 MB library was not worth the risk |
 | 2026-12-03 | Keep Ubuntu 24.04 LTS | Reinstall: no USB stick, and nothing to gain (supported to 2029) |
 | 2026-12-03 | Grafana Alloy instead of Promtail | Promtail reached end of life |
+| 2026-12-03 | Home LAN treated as trusted; apps still behind login | VPN-only access even at home: stronger, rejected for convenience |
+| 2026-12-03 | Authelia (SSO + 2FA) for both users | Per-app logins: no second factor where the app lacks one |
+| 2026-12-03 | CouchDB LAN exposure fixed in Phase 3, not before | Immediate DOCKER-USER rule: rejected, it is password-protected meanwhile |
+| 2026-12-03 | LUKS data volume unlocked by TPM2, no boot PIN | TPM2 + PIN: protects a stolen machine, but every reboot waits for a human |
 | 2026-12-03 | Post-quantum age key (ML-KEM-768 + X25519 hybrid) for SOPS | Classic X25519: smaller and widely supported, but not quantum-resistant. Every tool that decrypts (Ansible, KSOPS in ArgoCD) must ship a SOPS/age version that understands `age1pq1` recipients. |

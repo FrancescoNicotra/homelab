@@ -41,6 +41,7 @@ _Filled in during Phase 6 with the measured time._
 - **Pull-based GitOps.** CI only lints. ArgoCD inside the cluster pulls `main`, so no deploy credential leaves the house and no port is opened for CI.
 - **Hybrid host + k3s.** VPN, DNS and file sharing stay on the host because they are what you use to repair the cluster.
 - **k3s, single node.** Same Kubernetes API as production, with a footprint that fits in 5.7 GB of RAM.
+- **Two users, one login.** Authelia puts a second factor in front of every app. Full security model: [docs/architecture.md](docs/architecture.md#security-model).
 - **Secrets with SOPS + age.** Encrypted in the repository, decrypted only by Ansible on the admin machine and by KSOPS inside ArgoCD.
 
 ## Repository layout
@@ -73,7 +74,7 @@ Edit secrets with `sops ansible/group_vars/homehub/secrets.sops.yml`.
 
 - [x] **Phase 0** Repository, tooling, SOPS, CI. Done when CI is green and gitleaks finds nothing.
 - [ ] **Phase 1** Ansible foundations: hardening, native WireGuard, host services. Done when a second run reports 0 changes.
-- [ ] **Phase 2** k3s + ArgoCD + cert-manager. Done when a commit on `main` changes an app with no manual `kubectl apply`.
+- [ ] **Phase 2** k3s + ArgoCD + cert-manager + Authelia (SSO, 2FA). Done when a commit on `main` changes an app with no manual `kubectl apply`.
 - [ ] **Phase 3** Migrate Immich, Amorini and CouchDB, then remove Docker and Caddy. Done when nothing runs that is not defined here.
 - [ ] **Phase 4** Observability: Prometheus, Grafana, Loki, SLOs with Sloth, Telegram alerts. Done when a test alert reaches Telegram with a runbook link.
 - [ ] **Phase 5** Backups with restic and a timed restore test.
