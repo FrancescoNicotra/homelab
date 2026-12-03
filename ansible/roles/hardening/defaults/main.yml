@@ -1,0 +1,61 @@
+# --- SSH -------------------------------------------------------------------
+# sshd keeps the FIRST value it reads, and drop-ins are read in lexical order,
+# so 10-hardening.conf wins over 50-cloud-init.conf and the package defaults.
+hardening_sshd_dropin: /etc/ssh/sshd_config.d/10-hardening.conf
+# Drop-ins created by hand before this repository existed, now superseded.
+hardening_sshd_legacy_dropins:
+  - /etc/ssh/sshd_config.d/99-hardening.conf
+hardening_sshd_settings:
+  PermitRootLogin: "no"
+  PubkeyAuthentication: "yes"
+  PasswordAuthentication: "no"
+  KbdInteractiveAuthentication: "no"
+  PermitEmptyPasswords: "no"
+  X11Forwarding: "no"
+  MaxAuthTries: "3"
+  LoginGraceTime: "30"
+  ClientAliveInterval: "300"
+  ClientAliveCountMax: "2"
+
+# --- UFW -------------------------------------------------------------------
+hardening_lan_cidr: "{{ homehub_lan_cidr }}"
+# WireGuard client subnet (wg-easy default today, kept by the native setup).
+hardening_vpn_cidr: 10.8.0.0/24
+# wg-easy container and its Docker bridge: VPN traffic reaches the host from
+# here until WireGuard runs natively (Phase 1, wireguard role).
+hardening_wg_easy_ip: 10.42.42.42
+hardening_wg_easy_cidr: 10.42.42.0/24
+
+hardening_ufw_logging: low
+
+# Rules that must exist. `comment` documents why each hole is open.
+hardening_ufw_rules:
+  - { port: "51820", proto: udp, comment: "WireGuard" }
+  - { port: "22", proto: tcp, src: "{{ hardening_lan_cidr }}", comment: "SSH from LAN" }
+  - { port: "22", proto: tcp, src: "{{ hardening_vpn_cidr }}", comment: "SSH from VPN" }
+  - { port: "22", proto: tcp, src: "{{ hardening_wg_easy_cidr }}", comment: "SSH via wg-easy (legacy)" }
+  - { port: "445", proto: tcp, src: "{{ hardening_lan_cidr }}", comment: "Samba video" }
+  - { port: "445", proto: tcp, src: "{{ hardening_vpn_cidr }}", comment: "Samba video" }
+  - { port: "3000", proto: tcp, src: "{{ hardening_lan_cidr }}", comment: "Amorini (legacy, moves to k3s)" }
+  - { port: "3000", proto: any, src: "{{ hardening_vpn_cidr }}", comment: "Amorini (legacy, moves to k3s)" }
+  - { port: "3000", proto: tcp, src: "{{ hardening_wg_easy_ip }}", comment: "Amorini via wg-easy (legacy)" }
+  - { port: "443", proto: tcp, src: "{{ hardening_wg_easy_ip }}", comment: "Caddy via wg-easy (legacy)" }
+  - { port: "53", proto: udp, src: "{{ hardening_wg_easy_ip }}", comment: "dnsmasq via wg-easy (legacy)" }
+  - { port: "53", proto: tcp, src: "{{ hardening_wg_easy_ip }}", comment: "dnsmasq via wg-easy (legacy)" }
+  - { port: "30120", proto: any, src: "{{ hardening_lan_cidr }}", comment: "RedM (to decommission)" }
+  - { port: "30120", proto: any, src: "{{ hardening_vpn_cidr }}", comment: "RedM (to decommission)" }
+  - { port: "40120", proto: tcp, src: "{{ hardening_lan_cidr }}", comment: "txAdmin (to decommission)" }
+  - { port: "40120", proto: tcp, src: "{{ hardening_vpn_cidr }}", comment: "txAdmin (to decommission)" }
+
+# Rules that must NOT exist: nothing listens on these ports any more.
+hardening_ufw_rules_absent:
+  - { port: "2283", proto: tcp, src: "{{ hardening_lan_cidr }}" } # Immich (Docker, stopped)
+  - { port: "2283", proto: tcp, src: "{{ hardening_vpn_cidr }}" }
+  - { port: "3001", proto: tcp, src: "{{ hardening_lan_cidr }}" } # no service
+
+# --- fail2ban --------------------------------------------------------------
+hardening_fail2ban_ignoreip: "{{ ['127.0.0.1/8'] + (homehub_fail2ban_ignoreip_extra | default([])) }}"
+hardening_fail2ban_bantime: 1h
+hardening_fail2ban_findtime: 10m
+hardening_fail2ban_maxretry: 3
+hardening_fail2ban_bantime_maxtime: 1w

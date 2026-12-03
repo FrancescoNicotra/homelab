@@ -1,0 +1,9 @@
+galaxy_info:
+  author: Francesco Nicotra
+  description: SSH hardening, UFW firewall rules and fail2ban for homehub
+  license: MIT
+  min_ansible_version: "2.17"
+  platforms:
+    - name: Ubuntu
+      versions: [noble]
+dependencies: []

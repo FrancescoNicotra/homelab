@@ -1,0 +1,5 @@
+# {{ ansible_managed }}
+# Source: roles/hardening (homelab repository). Edit there, not here.
+{% for key, value in hardening_sshd_settings.items() %}
+{{ key }} {{ value }}
+{% endfor %}

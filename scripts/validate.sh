@@ -9,7 +9,15 @@ echo "==> yamllint"
 yamllint --strict .
 
 echo "==> ansible-lint"
-(cd ansible && ansible-galaxy collection install -r requirements.yml -p collections >/dev/null && ansible-lint)
+# --force: brew's "ansible" bundle already ships these collections, so a plain install
+# is a no-op, but ansible-lint runs on its own ansible-core and cannot see them.
+(
+  cd ansible
+  if [ ! -d collections/ansible_collections/community/general ]; then
+    ansible-galaxy collection install -r requirements.yml -p collections --force >/dev/null
+  fi
+  ansible-lint
+)
 
 echo "==> kubeconform (plain manifests under clusters/)"
 manifests=$(find clusters -type f \( -name '*.yaml' -o -name '*.yml' \) \

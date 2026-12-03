@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+# Source: roles/hardening (homelab repository). Edit there, not here.
+[DEFAULT]
+ignoreip = {{ hardening_fail2ban_ignoreip | join(' ') }}
+bantime = {{ hardening_fail2ban_bantime }}
+findtime = {{ hardening_fail2ban_findtime }}
+maxretry = {{ hardening_fail2ban_maxretry }}
+bantime.increment = true
+bantime.maxtime = {{ hardening_fail2ban_bantime_maxtime }}
+
+[sshd]
+enabled = true
+port = ssh
+filter = sshd

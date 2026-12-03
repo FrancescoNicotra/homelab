@@ -1,0 +1,44 @@
+- name: Install ufw
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+
+- name: Set default policies
+  community.general.ufw:
+    direction: "{{ item.direction }}"
+    default: "{{ item.policy }}"
+  loop:
+    - { direction: incoming, policy: deny }
+    - { direction: outgoing, policy: allow }
+    - { direction: routed, policy: deny }
+
+- name: Allow required ports
+  community.general.ufw:
+    rule: allow
+    port: "{{ item.port }}"
+    proto: "{{ item.proto | default('any') }}"
+    from_ip: "{{ item.src | default('any') }}"
+    comment: "{{ item.comment }}"
+  loop: "{{ hardening_ufw_rules }}"
+  loop_control:
+    label: "{{ item.port }}/{{ item.proto | default('any') }} from {{ item.src | default('any') }}"
+
+- name: Remove rules for services that are gone
+  community.general.ufw:
+    rule: allow
+    port: "{{ item.port }}"
+    proto: "{{ item.proto | default('any') }}"
+    from_ip: "{{ item.src | default('any') }}"
+    delete: true
+  loop: "{{ hardening_ufw_rules_absent }}"
+  loop_control:
+    label: "{{ item.port }}/{{ item.proto | default('any') }} from {{ item.src | default('any') }}"
+
+- name: Set logging level
+  community.general.ufw:
+    logging: "{{ hardening_ufw_logging }}"
+
+# Enabled last, so the SSH rules above exist before the firewall could start filtering.
+- name: Enable ufw
+  community.general.ufw:
+    state: enabled

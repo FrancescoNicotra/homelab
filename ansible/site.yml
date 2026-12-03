@@ -7,4 +7,8 @@
   hosts: homehub
   become: true
   gather_facts: true
-  roles: []
+  roles:
+    - role: common
+      tags: [common]
+    - role: hardening
+      tags: [hardening]

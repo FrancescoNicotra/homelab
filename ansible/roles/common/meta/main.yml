@@ -1,0 +1,9 @@
+galaxy_info:
+  author: Francesco Nicotra
+  description: Base OS configuration for homehub (hostname, timezone, packages, unattended upgrades, admin SSH keys)
+  license: MIT
+  min_ansible_version: "2.17"
+  platforms:
+    - name: Ubuntu
+      versions: [noble]
+dependencies: []

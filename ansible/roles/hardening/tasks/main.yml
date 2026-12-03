@@ -1,0 +1,8 @@
+- name: SSH
+  ansible.builtin.import_tasks: ssh.yml
+
+- name: Firewall
+  ansible.builtin.import_tasks: ufw.yml
+
+- name: Fail2ban
+  ansible.builtin.import_tasks: fail2ban.yml

@@ -1,0 +1,28 @@
+# Hostname as it is today; renaming the box is not a goal of this role.
+common_hostname: server-francesco
+common_timezone: "{{ homehub_timezone | default('Etc/UTC') }}"
+
+# Packages the admin expects on every rebuild (all already installed on homehub).
+common_packages:
+  - ca-certificates
+  - curl
+  - wget
+  - gnupg
+  - git
+  - htop
+  - tmux
+  - screen
+  - nano
+  - jq
+  - rsync
+  - unzip
+  - zip
+  - xz-utils
+  - sqlite3
+  - dnsutils
+  - unattended-upgrades
+
+# Admin user and the public keys allowed to log in as that user.
+# The keys come from secrets.sops.yml: their comments name personal machines.
+common_admin_user: fra
+common_admin_authorized_keys: "{{ homehub_admin_authorized_keys | default([]) }}"
