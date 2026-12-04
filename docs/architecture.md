@@ -66,7 +66,7 @@ Defence is layered, so a mistake in one layer does not expose the data.
 
 | Layer | Control | Status |
 | --- | --- | --- |
-| Internet edge | The router forwards only 51820/udp (WireGuard). WireGuard drops unauthenticated packets silently, so the server is invisible to scanners. | Router config to verify (manual, outside this repo) |
+| Internet edge | The router forwards only 51820/udp (WireGuard). WireGuard drops unauthenticated packets silently, so the server is invisible to scanners. | Verified 2026-12-04: 51820/udp is the only port forward (router config is manual, outside this repo) |
 | VPN | One WireGuard peer per device; keys in SOPS. A lost phone is revoked by deleting its peer and re-running the playbook. | Phase 1 (`wireguard` role) |
 | Home LAN | Treated as **trusted** (decision 2026-12-03): devices on the home network reach SSH (key only), Samba (password, `valid users`) and the web apps, which still require a login. | In place |
 | Host firewall | UFW default deny; every open port is listed with a reason in `roles/hardening`. Docker-published ports bypass UFW (CouchDB 5984 today): fixed when CouchDB moves into k3s. Ports published by k3s (Traefik) are DNAT-ed to pods and bypass UFW the same way: only Traefik publishes ports, and the router keeps them off the internet. | Phase 1 done; CouchDB in Phase 3 |
