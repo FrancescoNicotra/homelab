@@ -48,7 +48,22 @@ so LiveSync only needs the new URL.
          -X POST http://127.0.0.1:15984/_replicate -d @- | jq '{ok, docs_written, doc_write_failures}'
    ```
 
-3. Compare `doc_count` on both servers (`GET /secondbrain`).
+   Replication skips `_local` documents, and LiveSync keeps two of them on the server:
+   `_local/obsidian_livesync_sync_parameters` (the PBKDF2 salt of the end-to-end encryption)
+   and `_local/obsydian_livesync_milestone` (accepted devices, lock state). Copy both
+   **before** any device connects: a device that finds no salt writes a new one, and the
+   notes encrypted with the old salt no longer decrypt. For each of the two:
+
+   ```bash
+   d=/secondbrain/_local/obsidian_livesync_sync_parameters   # then obsydian_livesync_milestone
+   rev=$(curl -s -K <(printf 'user = "%s:%s"\n' "$u" "$p") "http://127.0.0.1:15984$d" | jq -r '._rev // empty')
+   curl -s -K <(printf 'user = "%s:%s"\n' "$u" "$p") "http://192.168.1.253:5984$d" \
+     | jq --arg rev "$rev" 'if $rev == "" then del(._rev) else ._rev = $rev end' \
+     | curl -s -K <(printf 'user = "%s:%s"\n' "$u" "$p") -H 'Content-Type: application/json' \
+         -X PUT "http://127.0.0.1:15984$d" -d @-
+   ```
+
+3. Compare `doc_count` on both servers (`GET /secondbrain`), and the `_all_docs` ids and revisions.
 4. Point LiveSync on every device to the new URL (same user, password and database).
 5. Run step 2 again to catch notes written in between, stop the old container
    (`sudo docker update --restart=no couchdb && sudo docker stop couchdb`), and point
