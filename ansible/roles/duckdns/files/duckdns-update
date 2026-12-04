@@ -1,0 +1,15 @@
+#!/bin/sh
+# Update DuckDNS with this network's public IP (DuckDNS detects it).
+# The token comes from systemd credentials and reaches curl on stdin, so it
+# never shows up in the process list or in the journal.
+set -eu
+
+token=$(cat "$CREDENTIALS_DIRECTORY/token")
+response=$(printf 'url = "https://www.duckdns.org/update?domains=%s&token=%s&ip="\n' \
+  "$DUCKDNS_DOMAINS" "$token" | curl --fail --silent --show-error --max-time 30 --config -)
+
+if [ "$response" != "OK" ]; then
+  echo "DuckDNS refused the update for $DUCKDNS_DOMAINS: $response" >&2
+  exit 1
+fi
+echo "DuckDNS updated: $DUCKDNS_DOMAINS"

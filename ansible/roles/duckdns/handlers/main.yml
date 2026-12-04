@@ -1,0 +1,6 @@
+# One immediate run proves the new unit works instead of waiting for the timer.
+- name: Run duckdns now
+  ansible.builtin.systemd_service:
+    name: duckdns.service
+    state: started
+    daemon_reload: true

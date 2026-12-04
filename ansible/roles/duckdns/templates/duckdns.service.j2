@@ -1,0 +1,24 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Update DuckDNS with the public IP
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=DUCKDNS_DOMAINS={{ duckdns_domains | join(',') }}
+LoadCredential=token:{{ duckdns_token_file }}
+ExecStart=/usr/local/bin/duckdns-update
+
+# Runs as a throwaway user with no access to the rest of the system.
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+CapabilityBoundingSet=

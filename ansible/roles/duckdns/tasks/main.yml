@@ -1,0 +1,49 @@
+- name: Install curl
+  ansible.builtin.apt:
+    name: curl
+    state: present
+
+- name: Create the token directory
+  ansible.builtin.file:
+    path: "{{ duckdns_token_file | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Write the DuckDNS token
+  ansible.builtin.copy:
+    dest: "{{ duckdns_token_file }}"
+    content: "{{ duckdns_token }}"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+
+- name: Install the update script
+  ansible.builtin.copy:
+    src: duckdns-update
+    dest: /usr/local/bin/duckdns-update
+    owner: root
+    group: root
+    mode: "0755"
+
+# Same unit names as the hand-made units they replace, which ran
+# ~/duckdns/update.sh as fra with the token inside the script.
+- name: Install the systemd units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /etc/systemd/system/{{ item }}
+    owner: root
+    group: root
+    mode: "0644"
+  loop: [duckdns.service, duckdns.timer]
+  notify: Run duckdns now
+
+- name: Start the timer at boot
+  ansible.builtin.systemd_service:
+    name: duckdns.timer
+    enabled: true
+    state: started
+    daemon_reload: true

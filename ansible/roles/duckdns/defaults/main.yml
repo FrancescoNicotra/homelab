@@ -1,0 +1,9 @@
+# Keeps <domain>.duckdns.org pointed at the home's public IP, which the
+# WireGuard clients use as their endpoint.
+
+duckdns_domains: [amoronis]
+duckdns_token: "{{ homehub_duckdns_token }}" # SOPS: secrets.sops.yml
+duckdns_interval: 5min
+
+# Read only by systemd (LoadCredential), never by a login user.
+duckdns_token_file: /etc/duckdns/token

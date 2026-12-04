@@ -18,3 +18,5 @@
       tags: [dnsmasq]
     - role: samba
       tags: [samba]
+    - role: duckdns
+      tags: [duckdns]
