@@ -23,7 +23,7 @@ the server.
 | Pod | `kubectl --kubeconfig ~/.kube/homehub.yaml -n couchdb get pods` | `1/1 Running` |
 | Login required | `curl -s -o /dev/null -w '%{http_code}\n' https://couchdb.home.francesconicotra.com:8443/_all_dbs` | `401` |
 
-## Migration from Docker (2026-12, one time)
+## Migration from Docker (done 2026-12-04)
 
 The old CouchDB 3.4 ran in Docker (`~/couchdb`, port 5984 on the LAN). Data moves with
 CouchDB's own replication, not by copying files, so the new server (3.5) writes its own
@@ -68,6 +68,11 @@ so LiveSync only needs the new URL.
 5. Run step 2 again to catch notes written in between, stop the old container
    (`sudo docker update --restart=no couchdb && sudo docker stop couchdb`), and point
    `~/couchdb/backup.sh` at the new URL until Phase 5 replaces it with restic.
+
+Done on 2026-12-04: 359 documents, ids and revisions identical; every device switched;
+the old container is stopped (data still in `~/couchdb/data` until the Phase 3 cutover);
+port 5984 is closed; `backup.sh` reads from the new URL (previous version in
+`backup.sh.pre-k3s`) and its first run copied 362 documents to R2.
 
 ## Change the password
 
