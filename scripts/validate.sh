@@ -22,7 +22,7 @@ echo "==> ansible-lint"
 
 echo "==> kubeconform (plain manifests under clusters/)"
 manifests=$(find clusters -type f \( -name '*.yaml' -o -name '*.yml' \) \
-  ! -name '*.sops.*' ! -name 'kustomization.yaml' ! -name 'values*.yaml')
+  ! -name '*.sops.*' ! -name 'kustomization.yaml' ! -name 'values*.yaml' ! -path '*/files/*')
 if [ -n "$manifests" ]; then
   # shellcheck disable=SC2086 # word splitting is intended: paths contain no spaces
   kubeconform -strict -summary -ignore-missing-schemas \

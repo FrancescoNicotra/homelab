@@ -44,7 +44,7 @@ jobs:
       - name: Validate manifests
         run: |
           manifests=$(find clusters -type f \( -name '*.yaml' -o -name '*.yml' \) \
-            ! -name '*.sops.*' ! -name 'kustomization.yaml' ! -name 'values*.yaml')
+            ! -name '*.sops.*' ! -name 'kustomization.yaml' ! -name 'values*.yaml' ! -path '*/files/*')
           if [ -z "$manifests" ]; then echo "no manifests yet"; exit 0; fi
           # shellcheck disable=SC2086
           kubeconform -strict -summary -ignore-missing-schemas \

@@ -4,7 +4,7 @@ A self-hosted Ubuntu home server rebuilt as code: Ansible configures the host, k
 
 [![lint](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml/badge.svg)](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml)
 
-> **Status:** Phase 2 done on 2026-12-04: k3s v1.37 installed by Ansible, ArgoCD manages itself and every app from `clusters/homelab`, cert-manager serves a Let's Encrypt wildcard certificate for `*.home.francesconicotra.com`, and a commit to `main` reached the cluster in about two minutes with no `kubectl` ([runbook](docs/runbooks/k3s-argocd.md)). Next: Authelia (SSO, 2FA), then Phase 3. See the [roadmap](#roadmap).
+> **Status:** Phase 2 done on 2026-12-04: k3s v1.37 installed by Ansible, ArgoCD manages itself and every app from `clusters/homelab`, cert-manager serves a Let's Encrypt wildcard certificate for `*.home.francesconicotra.com`, and a commit to `main` reached the cluster in about two minutes with no `kubectl` ([runbook](docs/runbooks/k3s-argocd.md)). In progress: Authelia (SSO, 2FA) in front of every app ([runbook](docs/runbooks/authelia.md)), then the Phase 3 migrations. See the [roadmap](#roadmap).
 
 ## Architecture
 

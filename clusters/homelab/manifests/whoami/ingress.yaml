@@ -5,6 +5,8 @@ metadata:
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
     traefik.ingress.kubernetes.io/router.tls: "true"
+    # <namespace>-<middleware>@kubernetescrd: login and second factor through Authelia.
+    traefik.ingress.kubernetes.io/router.middlewares: whoami-authelia@kubernetescrd
 spec:
   ingressClassName: traefik
   # No secretName: Traefik serves the wildcard certificate from its default TLS store.

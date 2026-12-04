@@ -1,0 +1,76 @@
+# Authelia 4.39 configuration: https://www.authelia.com/configuration/prologue/introduction/
+# No secrets here. They come from the Secret "authelia" (secrets.sops.yaml) as
+# files: see the AUTHELIA_*_FILE variables in deployment.yaml.
+theme: auto
+
+server:
+  address: tcp://:9091/
+
+log:
+  level: info
+
+totp:
+  issuer: home.francesconicotra.com
+
+# Passkeys and security keys as a second factor, next to TOTP apps.
+webauthn:
+  display_name: HomeHub
+
+# Two people, managed in git: no self-service password reset or change.
+# Passwords are set with scripts/authelia-user.sh.
+authentication_backend:
+  password_reset:
+    disable: true
+  password_change:
+    disable: true
+  file:
+    path: /secrets/users_database.yml
+    watch: false
+    password:
+      algorithm: argon2
+      argon2:
+        variant: argon2id
+        iterations: 3
+        memory: 65536
+        parallelism: 4
+        key_length: 32
+        salt_length: 16
+
+# Deny by default. Every rule requires a password and a second factor.
+access_control:
+  default_policy: deny
+  rules:
+    - domain: argocd.home.francesconicotra.com
+      subject: group:admins
+      policy: two_factor
+    - domain: "*.home.francesconicotra.com"
+      subject:
+        - group:admins
+        - group:family
+      policy: two_factor
+
+session:
+  inactivity: 2 hours
+  expiration: 12 hours
+  remember_me: 1 month
+  cookies:
+    # Port 8443 until Traefik moves to 443 in Phase 3.
+    - domain: home.francesconicotra.com
+      authelia_url: https://auth.home.francesconicotra.com:8443
+      default_redirection_url: https://whoami.home.francesconicotra.com:8443
+
+# Three wrong passwords in 10 minutes lock the user out for an hour.
+regulation:
+  max_retries: 3
+  find_time: 10 minutes
+  ban_time: 1 hour
+
+storage:
+  local:
+    path: /data/db.sqlite3
+
+# No mail server: one-time codes (needed to register a TOTP app or a passkey)
+# are written to this file. Read them with the command in docs/runbooks/authelia.md.
+notifier:
+  filesystem:
+    filename: /data/notification.txt

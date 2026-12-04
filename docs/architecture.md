@@ -112,3 +112,6 @@ kubelet runs with `system-reserved`, `kube-reserved` and eviction thresholds, so
 | 2026-12-04 | Separate post-quantum age key for the cluster (KSOPS), added as a second recipient only for `clusters/**` | Give ArgoCD the admin key: a compromised cluster would also expose the Ansible secrets |
 | 2026-12-04 | k3s from the release binary with checksum, unit file in the role | Official install script: convenient, but runs code fetched at install time and hides what changes |
 | 2026-12-04 | Traefik on 8080/8443 until Phase 3 | Stop Caddy first: Amorini would be down until it moves into k3s |
+| 2026-12-04 | Authelia from plain manifests (Deployment, SQLite on a PVC, file users backend) | The official Helm chart: 3,700 lines of values for one pod with two users |
+| 2026-12-04 | Authelia one-time codes written to a file on the PVC, read with `kubectl exec` | SMTP through a mail provider: one more credential to keep, for codes needed only when registering a device |
+| 2026-12-04 | Password hashes made on the admin machine by `scripts/authelia-user.sh` (argon2 reference CLI), stored with SOPS | Self-service password change in Authelia: the users file would live outside git |
