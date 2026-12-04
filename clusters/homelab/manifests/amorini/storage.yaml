@@ -1,0 +1,12 @@
+# SQLite database (users, spaces, events, avatars). local-path keeps it under
+# /srv/k3s-data on the host, which Phase 5 backs up.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: amorini-data
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi

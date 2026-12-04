@@ -1,0 +1,130 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: amorini
+  labels:
+    app.kubernetes.io/name: amorini
+spec:
+  replicas: 1
+  # SQLite on a ReadWriteOnce volume: never two pods at once.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: amorini
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: amorini
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # Private image on GHCR, pulled with a read-only token (pull-secret.sops.yaml).
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        # The image's "node" user.
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # One-time import of the database from the systemd setup (Phase 3):
+        # copies /import/amorini.db only if the volume has no database yet, and
+        # refuses to start on an empty volume with nothing to import, so the app
+        # never creates a fresh database over a failed import.
+        - name: import-database
+          image: ghcr.io/francesconicotra/amorini
+          command:
+            - sh
+            - -ec
+            - |
+              if [ -f /data/amorini.db ]; then
+                echo "database present, nothing to import"
+              elif [ -f /import/amorini.db ]; then
+                cp /import/amorini.db /data/amorini.db.tmp
+                mv /data/amorini.db.tmp /data/amorini.db
+                echo "database imported"
+              else
+                echo "no database on the volume and none in /import" >&2
+                exit 1
+              fi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: import
+              mountPath: /import
+              readOnly: true
+      containers:
+        - name: amorini
+          image: ghcr.io/francesconicotra/amorini
+          env:
+            - name: TZ
+              value: Europe/Rome
+            # Contact for the push services, sent with every Web Push message.
+            - name: VAPID_SUBJECT
+              value: https://amorini.home.francesconicotra.com
+          envFrom:
+            # VAPID_PRIVATE_KEY
+            - secretRef:
+                name: amorini
+          ports:
+            - name: http
+              containerPort: 3000
+          # /login is public and static: no session, no database.
+          startupProbe:
+            httpGet:
+              path: /login
+              port: http
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet:
+              path: /login
+              port: http
+            periodSeconds: 15
+          livenessProbe:
+            httpGet:
+              path: /login
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 20m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            # Next.js writes optimised images here.
+            - name: cache
+              mountPath: /app/.next/cache
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: amorini-data
+        # Staging folder for the one-time import, filled by hand (runbook).
+        # Removed from this file once the import is done.
+        - name: import
+          hostPath:
+            path: /home/fra/amorini-import
+            type: Directory
+        - name: cache
+          emptyDir:
+            sizeLimit: 256Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

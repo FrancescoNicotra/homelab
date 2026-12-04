@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: amorini
+resources:
+  - namespace.yaml
+  - storage.yaml
+  - deployment.yaml
+  - service.yaml
+  - middleware.yaml
+  - ingress.yaml
+generators:
+  - secret-generator.yaml
+# The image built by the amorini repository's workflow. To deploy a new version,
+# set newTag to the sha-<commit> tag of a build on main (runbook).
+images:
+  - name: ghcr.io/francesconicotra/amorini
+    newTag: sha-REPLACE_ME

@@ -1,0 +1,26 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: amorini
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    # <namespace>-<middleware>@kubernetescrd: login and second factor through Authelia.
+    traefik.ingress.kubernetes.io/router.middlewares: amorini-authelia@kubernetescrd
+spec:
+  ingressClassName: traefik
+  # No secretName: Traefik serves the wildcard certificate from its default TLS store.
+  tls:
+    - hosts:
+        - amorini.home.francesconicotra.com
+  rules:
+    - host: amorini.home.francesconicotra.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: amorini
+                port:
+                  name: http
