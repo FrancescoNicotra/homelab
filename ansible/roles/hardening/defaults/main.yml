@@ -36,16 +36,16 @@ hardening_ufw_rules:
   - { port: "443", proto: tcp, src: "{{ hardening_vpn_cidr }}", comment: "Caddy (legacy, Traefik in Phase 3)" }
   - { port: "3000", proto: tcp, src: "{{ hardening_lan_cidr }}", comment: "Amorini (legacy, moves to k3s)" }
   - { port: "3000", proto: any, src: "{{ hardening_vpn_cidr }}", comment: "Amorini (legacy, moves to k3s)" }
-  - { port: "30120", proto: any, src: "{{ hardening_lan_cidr }}", comment: "RedM (to decommission)" }
-  - { port: "30120", proto: any, src: "{{ hardening_vpn_cidr }}", comment: "RedM (to decommission)" }
-  - { port: "40120", proto: tcp, src: "{{ hardening_lan_cidr }}", comment: "txAdmin (to decommission)" }
-  - { port: "40120", proto: tcp, src: "{{ hardening_vpn_cidr }}", comment: "txAdmin (to decommission)" }
 
 # Rules that must NOT exist: nothing listens on these ports any more.
 hardening_ufw_rules_absent:
   - { port: "2283", proto: tcp, src: "{{ hardening_lan_cidr }}" } # Immich (Docker, stopped)
   - { port: "2283", proto: tcp, src: "{{ hardening_vpn_cidr }}" }
   - { port: "3001", proto: tcp, src: "{{ hardening_lan_cidr }}" } # no service
+  - { port: "30120", proto: any, src: "{{ hardening_lan_cidr }}" } # RedM, decommissioned 2026-12
+  - { port: "30120", proto: any, src: "{{ hardening_vpn_cidr }}" }
+  - { port: "40120", proto: tcp, src: "{{ hardening_lan_cidr }}" } # txAdmin, decommissioned 2026-12
+  - { port: "40120", proto: tcp, src: "{{ hardening_vpn_cidr }}" }
 
 # --- fail2ban --------------------------------------------------------------
 hardening_fail2ban_ignoreip: "{{ ['127.0.0.1/8'] + (homehub_fail2ban_ignoreip_extra | default([])) }}"

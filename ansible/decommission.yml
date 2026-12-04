@@ -1,0 +1,255 @@
+# One-off: retire RedM, the PHP portfolio, MariaDB, PostgreSQL 16, Redis,
+# the postgresql10 snap, the user `francesco`, the source install of fail2ban
+# and the plain-text copies of secrets left around by hand-made setups.
+#
+# Two separate runs, so the archives can be checked before anything is deleted:
+#
+#   ansible-playbook decommission.yml --tags backup -K
+#   ansible-playbook decommission.yml --tags remove -K -e decommission_confirm=yes
+#
+# Archives land on the admin machine in decommission_local_dir (outside the
+# repository: they contain personal data and database credentials).
+
+- name: Back up everything that is about to be removed
+  hosts: homehub
+  become: true
+  gather_facts: false
+  tags: [backup]
+  vars:
+    decommission_stage_dir: /home/fra/decommission-2026-12-04
+    decommission_local_dir: "{{ lookup('env', 'HOME') }}/Backups/homehub-2026-12-04"
+    decommission_tar: [tar, --create, --gzip, --absolute-names, --ignore-failed-read, --file]
+  tasks:
+    # Stopped first so its files and database do not change while archived.
+    - name: Stop RedM
+      ansible.builtin.systemd_service:
+        name: redm
+        state: stopped
+
+    - name: Create the staging directory
+      ansible.builtin.file:
+        path: "{{ decommission_stage_dir }}"
+        state: directory
+        owner: fra
+        group: fra
+        mode: "0700"
+
+    - name: Dump every MariaDB database (RedM)
+      ansible.builtin.shell:
+        cmd: >-
+          set -o pipefail;
+          mysqldump --all-databases --single-transaction --routines --events --triggers
+          | gzip > {{ decommission_stage_dir }}/mariadb-all.sql.gz
+        executable: /bin/bash
+        creates: "{{ decommission_stage_dir }}/mariadb-all.sql.gz"
+
+    - name: Dump every PostgreSQL 16 database (portfolio)
+      ansible.builtin.shell:
+        cmd: >-
+          set -o pipefail;
+          runuser -u postgres -- pg_dumpall
+          | gzip > {{ decommission_stage_dir }}/postgresql16-all.sql.gz
+        executable: /bin/bash
+        creates: "{{ decommission_stage_dir }}/postgresql16-all.sql.gz"
+
+    - name: Ask Redis to write its data to disk
+      ansible.builtin.command:
+        argv: [redis-cli, SAVE]
+      changed_when: false
+
+    # name, list of paths (archived with absolute names, so restore is `tar -C /`)
+    - name: Archive files and configuration
+      ansible.builtin.command:
+        argv: "{{ decommission_tar + [decommission_stage_dir ~ '/' ~ item.name ~ '.tar.gz'] + item.paths }}"
+        creates: "{{ decommission_stage_dir }}/{{ item.name }}.tar.gz"
+      loop:
+        - { name: redm, paths: [/home/fra/redm, /etc/systemd/system/redm.service] }
+        - { name: portfolio, paths: [/var/www/portfolio] }
+        - { name: home-redm, paths: [/home/redm] }
+        - { name: home-francesco, paths: [/home/francesco] }
+        - { name: redis, paths: [/var/lib/redis] }
+        - { name: snap-postgresql10, paths: [/var/snap/postgresql10] }
+        - name: etc
+          paths: [/etc/caddy, /etc/php, /etc/mysql, /etc/postgresql, /etc/redis, /etc/samba]
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Write checksums
+      ansible.builtin.shell:
+        cmd: sha256sum *.gz > SHA256SUMS
+        chdir: "{{ decommission_stage_dir }}"
+      changed_when: true
+
+    - name: Hand the archives to fra for the copy
+      ansible.builtin.command:
+        argv: [chown, -R, "fra:fra", "{{ decommission_stage_dir }}"]
+      changed_when: true
+
+    - name: Create the local backup directory
+      ansible.builtin.file:
+        path: "{{ decommission_local_dir }}"
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+      become: false
+      vars:
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+
+    # rsync over the normal SSH login (no sudo): fetch would load each file in memory.
+    - name: Copy the archives to the admin machine
+      ansible.builtin.command:
+        argv:
+          - rsync
+          - --archive
+          - --partial
+          - "{{ hostvars[inventory_hostname].ansible_user }}@{{ hostvars[inventory_hostname].ansible_host }}:{{ decommission_stage_dir }}/"
+          - "{{ decommission_local_dir }}/"
+      delegate_to: localhost
+      become: false
+      vars:
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+      changed_when: true
+
+    - name: Verify the copies against the checksums
+      ansible.builtin.command:
+        cmd: shasum -a 256 -c SHA256SUMS
+        chdir: "{{ decommission_local_dir }}"
+      delegate_to: localhost
+      become: false
+      vars:
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+      changed_when: false
+
+- name: Remove what was backed up
+  hosts: homehub
+  become: true
+  gather_facts: false
+  tags: [remove]
+  vars:
+    decommission_stage_dir: /home/fra/decommission-2026-12-04
+    decommission_local_dir: "{{ lookup('env', 'HOME') }}/Backups/homehub-2026-12-04"
+    decommission_packages:
+      - mariadb-server
+      - mariadb-client
+      - mariadb-common
+      - mysql-common
+      - postgresql
+      - postgresql-16
+      - postgresql-client-16
+      - postgresql-client-common
+      - postgresql-common
+      - postgresql-contrib
+      - redis-server
+      - redis-tools
+      - composer
+      - php*
+    decommission_paths:
+      # RedM and the portfolio
+      - /home/fra/redm
+      - /etc/systemd/system/redm.service
+      - /var/www/portfolio
+      # Database data and configuration left behind by purge
+      - /var/lib/mysql
+      - /etc/mysql
+      - /var/lib/postgresql
+      - /etc/postgresql
+      - /var/lib/redis
+      - /etc/redis
+      - /etc/php
+      # fail2ban 1.1.1.dev1 installed from source: it shadowed the apt package
+      # (/usr/local comes first in PATH and in Python's sys.path)
+      - /usr/local/bin/fail2ban-client
+      - /usr/local/bin/fail2ban-python
+      - /usr/local/bin/fail2ban-regex
+      - /usr/local/bin/fail2ban-server
+      - /usr/local/bin/fail2ban-testcases
+      - /usr/local/lib/python3.12/dist-packages/fail2ban
+      - /usr/local/lib/python3.12/dist-packages/fail2ban-1.1.1.dev1.egg-info
+      - /home/fra/server/fail2ban
+      # Plain-text copies of secrets, now in SOPS or obsolete
+      - /home/fra/wg-easy.db
+      - /home/fra/duckdns
+      - /home/fra/setup-video-share.sh
+      - /etc/samba/smb.conf.bak-2026-11-23-212836
+  tasks:
+    - name: Require explicit confirmation
+      ansible.builtin.assert:
+        that: decommission_confirm | default('') == 'yes'
+        fail_msg: "Destructive. Re-run with -e decommission_confirm=yes after checking the archives."
+        quiet: true
+
+    - name: Check that the verified archives are on the admin machine
+      ansible.builtin.command:
+        cmd: shasum -a 256 -c SHA256SUMS
+        chdir: "{{ decommission_local_dir }}"
+      delegate_to: localhost
+      become: false
+      vars:
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+      changed_when: false
+      check_mode: false
+
+    - name: Stop and disable RedM
+      ansible.builtin.systemd_service:
+        name: redm
+        state: stopped
+        enabled: false
+      failed_when: false
+
+    - name: Keep only the Amorini site in Caddy (Caddy itself goes in Phase 3)
+      ansible.builtin.copy:
+        dest: /etc/caddy/Caddyfile
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          # Managed by decommission.yml. Removed in Phase 3, when Traefik takes 80/443.
+          amorini.home.arpa {
+              tls internal
+              reverse_proxy 127.0.0.1:3000
+          }
+        validate: caddy validate --adapter caddyfile --config %s
+
+    - name: Reload Caddy
+      ansible.builtin.systemd_service:
+        name: caddy
+        state: reloaded
+
+    - name: Purge the retired packages
+      ansible.builtin.apt:
+        name: "{{ decommission_packages }}"
+        state: absent
+        purge: true
+        autoremove: true
+
+    - name: Remove the postgresql10 snap
+      community.general.snap:
+        name: postgresql10
+        state: absent
+
+    - name: Remove the users redm and francesco with their homes
+      ansible.builtin.user:
+        name: "{{ item }}"
+        state: absent
+        remove: true
+      loop: [redm, francesco]
+
+    - name: Remove files and directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop: "{{ decommission_paths }}"
+
+    - name: Reload systemd after removing units
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+
+    - name: Restart fail2ban on the apt package alone
+      ansible.builtin.systemd_service:
+        name: fail2ban
+        state: restarted
+
+    - name: Remove the server-side staging copy
+      ansible.builtin.file:
+        path: "{{ decommission_stage_dir }}"
+        state: absent

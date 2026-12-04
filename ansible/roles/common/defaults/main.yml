@@ -26,3 +26,11 @@ common_packages:
 # The keys come from secrets.sops.yml: their comments name personal machines.
 common_admin_user: fra
 common_admin_authorized_keys: "{{ homehub_admin_authorized_keys | default([]) }}"
+
+# Services retired in Phase 1 (decommission.yml). Kept absent so a later
+# `apt install` by hand shows up as drift on the next run.
+common_packages_absent:
+  - mariadb-server
+  - postgresql-16
+  - redis-server
+  - php8.3-fpm

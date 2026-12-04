@@ -13,6 +13,11 @@
     update_cache: true
     cache_valid_time: 3600
 
+- name: Keep retired services uninstalled
+  ansible.builtin.apt:
+    name: "{{ common_packages_absent }}"
+    state: absent
+
 - name: Enable daily package list refresh and unattended security upgrades
   ansible.builtin.copy:
     dest: /etc/apt/apt.conf.d/20auto-upgrades
