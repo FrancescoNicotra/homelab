@@ -14,4 +14,4 @@ generators:
 # set newTag to the sha-<commit> tag of a build on main (runbook).
 images:
   - name: ghcr.io/francesconicotra/amorini
-    newTag: sha-REPLACE_ME
+    newTag: sha-24993a7
