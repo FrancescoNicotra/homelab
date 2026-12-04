@@ -4,7 +4,7 @@ A self-hosted Ubuntu home server rebuilt as code: Ansible configures the host, k
 
 [![lint](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml/badge.svg)](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml)
 
-> **Status:** Phase 1 in progress: `common`, `hardening`, native `wireguard` and `dnsmasq` applied; idempotent (second run: `changed=0`; wg-easy retired, existing clients reconnected unchanged). Next: Samba, DuckDNS, voice_translator. See the [roadmap](#roadmap).
+> **Status:** Phase 1 in progress: `common`, `hardening`, native `wireguard` and `dnsmasq` applied (wg-easy retired, existing clients reconnected unchanged; second run `changed=0` verified up to `wireguard`). Next: Samba, DuckDNS, voice_translator. See the [roadmap](#roadmap).
 
 ## Architecture
 
