@@ -1,0 +1,61 @@
+- name: Install Samba
+  ansible.builtin.apt:
+    name: samba
+    state: present
+
+- name: Create the shared directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.owner }}"
+    mode: "0755"
+  loop: "{{ samba_shares }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Write smb.conf
+  ansible.builtin.template:
+    src: smb.conf.j2
+    dest: /etc/samba/smb.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: testparm --suppress-prompt %s
+  notify: Restart smbd
+
+- name: Stop NetBIOS name service (disabled in smb.conf)
+  ansible.builtin.systemd_service:
+    name: nmbd
+    enabled: false
+    state: stopped
+
+- name: Start smbd at boot
+  ansible.builtin.systemd_service:
+    name: smbd
+    enabled: true
+    state: started
+
+- name: List Samba accounts
+  ansible.builtin.command:
+    argv: [pdbedit, --list]
+  register: samba_accounts
+  changed_when: false
+  check_mode: false
+
+- name: Create missing Samba accounts from SOPS
+  ansible.builtin.command:
+    argv: [smbpasswd, -s, -a, "{{ item.key }}"]
+    stdin: "{{ item.value }}\n{{ item.value }}"
+  loop: "{{ samba_passwords | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  when: (item.key ~ ':') not in samba_accounts.stdout
+  changed_when: true
+  no_log: true
+
+- name: Report accounts that still need a password
+  ansible.builtin.debug:
+    msg: "No Samba account for {{ item }}: run 'sudo smbpasswd -a {{ item }}' or add it to homehub_samba_passwords in SOPS."
+  loop: "{{ samba_shares | map(attribute='valid_users') | flatten | unique }}"
+  when: (item ~ ':') not in samba_accounts.stdout and item not in samba_passwords

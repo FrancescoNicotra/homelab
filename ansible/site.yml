@@ -16,3 +16,5 @@
       tags: [wireguard]
     - role: dnsmasq
       tags: [dnsmasq]
+    - role: samba
+      tags: [samba]

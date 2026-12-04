@@ -1,0 +1,9 @@
+galaxy_info:
+  author: Francesco Nicotra
+  description: Samba file sharing (SMB3 only, no NetBIOS, no guests)
+  license: MIT
+  min_ansible_version: "2.17"
+  platforms:
+    - name: Ubuntu
+      versions: [noble]
+dependencies: []

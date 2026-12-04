@@ -1,0 +1,20 @@
+# File sharing: the [video] share used by DaVinci Resolve from Mac and Windows.
+# Reached at \\192.168.1.253\video (no NetBIOS name browsing).
+
+# Only these networks may connect at all (also blocked by UFW otherwise).
+samba_hosts_allow:
+  - 127.0.0.1
+  - "{{ homehub_lan_cidr }}"
+  - "{{ homehub_vpn_cidr }}"
+
+samba_shares:
+  - name: video
+    path: /srv/video
+    owner: fra
+    valid_users: [fra]
+
+# Samba keeps its own password database. Accounts are created only when
+# missing, with the password from SOPS (homehub_samba_passwords: {user: pw});
+# an existing password is never overwritten. Without the SOPS value the
+# account must be created by hand: sudo smbpasswd -a <user>
+samba_passwords: "{{ homehub_samba_passwords | default({}) }}"

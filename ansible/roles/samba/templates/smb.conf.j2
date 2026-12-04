@@ -1,0 +1,47 @@
+# {{ ansible_managed }}
+[global]
+   server role = standalone server
+   server string = homehub
+   # The hostname (server-francesco) is longer than the 15-character NetBIOS limit.
+   netbios name = homehub
+   workgroup = WORKGROUP
+
+   # Who may connect, for every share and for IPC$.
+   hosts allow = {{ samba_hosts_allow | join(' ') }}
+   hosts deny = 0.0.0.0/0
+
+   # SMB over 445 only: no NetBIOS (nmbd, 137-139), no guests, no printers.
+   disable netbios = yes
+   smb ports = 445
+   server min protocol = SMB3
+   map to guest = never
+   restrict anonymous = 2
+   usershare allow guests = no
+   load printers = no
+   printing = bsd
+   printcap name = /dev/null
+   disable spoolss = yes
+
+   # Samba passwords stay separate from the Unix (sudo) passwords.
+   unix password sync = no
+
+   logging = file
+   log file = /var/log/samba/log.%m
+   max log size = 1000
+   panic action = /usr/share/samba/panic-action %d
+
+   # macOS clients (Finder, DaVinci Resolve): keep Apple metadata in streams.
+   vfs objects = catia fruit streams_xattr
+   fruit:model = MacSamba
+   fruit:metadata = stream
+{% for share in samba_shares %}
+
+[{{ share.name }}]
+   path = {{ share.path }}
+   valid users = {{ share.valid_users | join(' ') }}
+   read only = no
+   create mask = 0664
+   directory mask = 0775
+   veto files = /._*/.DS_Store/
+   delete veto files = yes
+{% endfor %}
