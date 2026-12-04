@@ -13,7 +13,8 @@ echo "==> ansible-lint"
 # is a no-op, but ansible-lint runs on its own ansible-core and cannot see them.
 (
   cd ansible
-  if [ ! -d collections/ansible_collections/community/general ]; then
+  if [ ! -d collections/ansible_collections/community/general ] \
+    || [ ! -d collections/ansible_collections/kubernetes/core ]; then
     ansible-galaxy collection install -r requirements.yml -p collections --force >/dev/null
   fi
   ansible-lint

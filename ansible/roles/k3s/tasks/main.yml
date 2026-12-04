@@ -1,0 +1,164 @@
+# The pod and service ranges must not overlap a route the host already has
+# (the old wg-easy bridge used 10.42.42.0/24).
+- name: List the host routes
+  ansible.builtin.command:
+    argv: [ip, -4, route, show]
+  register: k3s_routes
+  changed_when: false
+  check_mode: false
+
+# Both ranges are /16, so comparing the first two octets is enough. Routes
+# that k3s itself creates (cni0, flannel.1) are expected on later runs.
+- name: Stop if a route overlaps the cluster ranges
+  ansible.builtin.assert:
+    that:
+      - k3s_overlapping | length == 0
+    fail_msg: "Routes overlap {{ k3s_cluster_cidr }} or {{ k3s_service_cidr }}: {{ k3s_overlapping }}"
+    quiet: true
+  vars:
+    k3s_prefixes:
+      - "{{ (k3s_cluster_cidr.split('.')[:2] | join('.')) ~ '.' }}"
+      - "{{ (k3s_service_cidr.split('.')[:2] | join('.')) ~ '.' }}"
+    k3s_overlapping: >-
+      {{ k3s_routes.stdout_lines | reject('search', ' dev (cni0|flannel\\.1) ')
+         | select('match', '^(' ~ (k3s_prefixes | map('regex_escape') | join('|')) ~ ')') | list }}
+
+- name: Create the configuration and manifest directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - /etc/rancher/k3s
+    - /var/lib/rancher/k3s/server/manifests
+
+- name: Create the storage directory for PersistentVolumes
+  ansible.builtin.file:
+    path: "{{ k3s_storage_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Write the k3s configuration
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: /etc/rancher/k3s/config.yaml
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Restart k3s
+
+- name: Configure the bundled Traefik
+  ansible.builtin.template:
+    src: traefik-config.yaml.j2
+    dest: /var/lib/rancher/k3s/server/manifests/traefik-config.yaml
+    owner: root
+    group: root
+    mode: "0600"
+
+# The release publishes a checksum file next to the binary: get_url verifies it.
+- name: Download the k3s binary
+  ansible.builtin.get_url:
+    url: "https://github.com/k3s-io/k3s/releases/download/{{ k3s_version | urlencode }}/k3s"
+    checksum: "sha256:https://github.com/k3s-io/k3s/releases/download/{{ k3s_version | urlencode }}/sha256sum-{{ k3s_arch }}.txt"
+    dest: /usr/local/bin/k3s
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart k3s
+
+- name: Link kubectl, crictl and ctr to the k3s binary
+  ansible.builtin.file:
+    src: /usr/local/bin/k3s
+    dest: /usr/local/bin/{{ item }}
+    state: link
+    force: true
+  loop: [kubectl, crictl, ctr]
+
+- name: Install the systemd unit
+  ansible.builtin.template:
+    src: k3s.service.j2
+    dest: /etc/systemd/system/k3s.service
+    owner: root
+    group: root
+    mode: "0644"
+  register: k3s_unit
+  notify: Restart k3s
+
+# Rules from the k3s documentation for UFW hosts. Ports published by k3s
+# (Traefik on 8443) are DNAT-ed to pods and, like Docker's, bypass these INPUT
+# rules: the 8443 rule documents the intent, the router keeps them off the internet.
+- name: Open the Kubernetes API and Traefik to the LAN and the VPN
+  community.general.ufw:
+    rule: allow
+    port: "{{ item.0 }}"
+    proto: tcp
+    from_ip: "{{ item.1 }}"
+    comment: "{{ 'k3s API' if item.0 == '6443' else 'Traefik HTTPS (temporary port until Phase 3)' }}"
+  loop: "{{ ['6443', k3s_traefik_https_port | string] | product([k3s_lan_cidr, k3s_vpn_cidr]) | list }}"
+  loop_control:
+    label: "{{ item.0 }}/tcp from {{ item.1 }}"
+
+- name: Let pods and services reach the host
+  community.general.ufw:
+    rule: allow
+    from_ip: "{{ item }}"
+    comment: k3s pods and services
+  loop:
+    - "{{ k3s_cluster_cidr }}"
+    - "{{ k3s_service_cidr }}"
+
+# A dry run on a fresh host has no unit yet: nothing to start.
+- name: Start k3s at boot
+  ansible.builtin.systemd_service:
+    name: k3s
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not (ansible_check_mode and k3s_unit is changed)
+
+- name: Apply pending restarts before reading the cluster
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for the node to be Ready
+  ansible.builtin.command:
+    argv: [/usr/local/bin/k3s, kubectl, wait, --for=condition=Ready, node, --all, --timeout=300s]
+  changed_when: false
+  when: not ansible_check_mode
+
+# The admin kubeconfig holds a client certificate: never logged, never in the repository.
+- name: Read the admin kubeconfig
+  ansible.builtin.slurp:
+    src: /etc/rancher/k3s/k3s.yaml
+  register: k3s_kubeconfig
+  no_log: true
+  when: not ansible_check_mode
+
+- name: Create the local kubeconfig directory
+  ansible.builtin.file:
+    path: "{{ k3s_local_kubeconfig | dirname }}"
+    state: directory
+    mode: "0700"
+  delegate_to: localhost
+  become: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+
+- name: Copy the kubeconfig to the admin machine
+  ansible.builtin.copy:
+    content: >-
+      {{ k3s_kubeconfig.content | b64decode
+         | replace('https://127.0.0.1:6443', 'https://' ~ k3s_node_ip ~ ':6443')
+         | regex_replace('(?m)^([ \t]*-?[ \t]*(name|cluster|user|current-context):[ \t]*)default[ \t]*$', '\g<1>' ~ k3s_kubeconfig_context) }}
+    dest: "{{ k3s_local_kubeconfig }}"
+    mode: "0600"
+  delegate_to: localhost
+  become: false
+  no_log: true
+  diff: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+  when: not ansible_check_mode

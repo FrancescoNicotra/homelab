@@ -1,0 +1,32 @@
+# Pinned release. Upgrade: change it, read the release notes, run --check, then apply.
+k3s_version: v1.37.3+k3s1
+k3s_arch: amd64
+
+k3s_node_ip: "{{ homehub_lan_ip }}"
+# Default k3s ranges. The role stops if the host already routes either of them.
+k3s_cluster_cidr: 10.42.0.0/16
+k3s_service_cidr: 10.43.0.0/16
+
+# One directory for every PersistentVolume, so backups have a single source (Phase 5).
+k3s_storage_dir: /srv/k3s-data
+
+# Traefik runs on 8080/8443 until Phase 3, while Caddy still holds 80/443.
+k3s_traefik_http_port: 8080
+k3s_traefik_https_port: 8443
+
+# kubelet reservations. system-reserved covers the host services kept outside
+# the cluster (WireGuard, Samba, dnsmasq, voice_translator at rest);
+# voice_translator spikes are capped by its own MemoryMax.
+k3s_kubelet_args:
+  - system-reserved=cpu=500m,memory=1Gi
+  - kube-reserved=cpu=250m,memory=512Mi
+  - eviction-hard=memory.available<256Mi,nodefs.available<10%
+  - eviction-soft=memory.available<512Mi
+  - eviction-soft-grace-period=memory.available=1m30s
+
+# kubeconfig copied to the admin machine (outside the repository).
+k3s_local_kubeconfig: "{{ lookup('env', 'HOME') }}/.kube/homehub.yaml"
+k3s_kubeconfig_context: homehub
+
+k3s_lan_cidr: "{{ homehub_lan_cidr }}"
+k3s_vpn_cidr: "{{ homehub_vpn_cidr }}"

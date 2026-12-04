@@ -1,0 +1,9 @@
+galaxy_info:
+  author: Francesco Nicotra
+  description: Single-node k3s server pinned to a version, with kubelet reservations for a 5.7 GB host
+  license: MIT
+  min_ansible_version: "2.17"
+  platforms:
+    - name: Ubuntu
+      versions: [noble]
+dependencies: []

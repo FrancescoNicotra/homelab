@@ -4,7 +4,7 @@ A self-hosted Ubuntu home server rebuilt as code: Ansible configures the host, k
 
 [![lint](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml/badge.svg)](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml)
 
-> **Status:** Phase 1 done on 2026-12-04: the host (`common`, `hardening`, native `wireguard`, `dnsmasq`, `samba`, `duckdns`, `voice_translator`) is fully described by `ansible/site.yml`, and a second run reports `changed=0`. wg-easy is retired with existing clients unchanged; RedM, the PHP portfolio and the native databases are decommissioned with final archives ([inventory](docs/inventory.md#decommissioned-on-2026-12-04)). Next: Phase 2, k3s and ArgoCD. See the [roadmap](#roadmap).
+> **Status:** Phase 1 done on 2026-12-04 (host fully described by `ansible/site.yml`, second run `changed=0`). Phase 2 in progress: `k3s` role, ArgoCD bootstrap with KSOPS (post-quantum age key), cert-manager with a Let's Encrypt wildcard certificate and a `whoami` smoke test are written and validated, not yet applied ([runbook](docs/runbooks/k3s-argocd.md)). Authelia follows. See the [roadmap](#roadmap).
 
 ## Architecture
 

@@ -69,7 +69,7 @@ Defence is layered, so a mistake in one layer does not expose the data.
 | Internet edge | The router forwards only 51820/udp (WireGuard). WireGuard drops unauthenticated packets silently, so the server is invisible to scanners. | Router config to verify (manual, outside this repo) |
 | VPN | One WireGuard peer per device; keys in SOPS. A lost phone is revoked by deleting its peer and re-running the playbook. | Phase 1 (`wireguard` role) |
 | Home LAN | Treated as **trusted** (decision 2026-12-03): devices on the home network reach SSH (key only), Samba (password, `valid users`) and the web apps, which still require a login. | In place |
-| Host firewall | UFW default deny; every open port is listed with a reason in `roles/hardening`. Docker-published ports bypass UFW (CouchDB 5984 today): fixed when CouchDB moves into k3s. | Phase 1 done; CouchDB in Phase 3 |
+| Host firewall | UFW default deny; every open port is listed with a reason in `roles/hardening`. Docker-published ports bypass UFW (CouchDB 5984 today): fixed when CouchDB moves into k3s. Ports published by k3s (Traefik) are DNAT-ed to pods and bypass UFW the same way: only Traefik publishes ports, and the router keeps them off the internet. | Phase 1 done; CouchDB in Phase 3 |
 | Identity | **Authelia** in front of every web app: two users, passkey or TOTP second factor. Immich, Grafana and ArgoCD log in through OIDC; apps without their own login (voice_translator, Prometheus) sit behind forward-auth. Admin tools allowed only to the `admins` group. | Phase 2 |
 | Admin access | SSH key only, no root login, `MaxAuthTries 3`, fail2ban; `sudo` needs a password. The partner gets app accounts, never a shell. | Done (Phase 1) |
 | Transport | HTTPS everywhere (Let's Encrypt via DNS-01), WireGuard on the wire. | Phase 2 |
@@ -107,3 +107,8 @@ kubelet runs with `system-reserved`, `kube-reserved` and eviction thresholds, so
 | 2026-12-03 | CouchDB LAN exposure fixed in Phase 3, not before | Immediate DOCKER-USER rule: rejected, it is password-protected meanwhile |
 | 2026-12-03 | LUKS data volume unlocked by TPM2, no boot PIN | TPM2 + PIN: protects a stolen machine, but every reboot waits for a human |
 | 2026-12-03 | Post-quantum age key (ML-KEM-768 + X25519 hybrid) for SOPS | Classic X25519: smaller and widely supported, but not quantum-resistant. Every tool that decrypts (Ansible, KSOPS in ArgoCD) must ship a SOPS/age version that understands `age1pq1` recipients. |
+| 2026-12-04 | Public DNS-only record `*.home.francesconicotra.com` → 192.168.1.253 for LAN devices | Router hands out dnsmasq as DNS: keeps the record private, but the whole house loses DNS when the server is down |
+| 2026-12-04 | One wildcard certificate in Traefik's default TLS store | One certificate per service: every service name would appear in Certificate Transparency logs |
+| 2026-12-04 | Separate post-quantum age key for the cluster (KSOPS), added as a second recipient only for `clusters/**` | Give ArgoCD the admin key: a compromised cluster would also expose the Ansible secrets |
+| 2026-12-04 | k3s from the release binary with checksum, unit file in the role | Official install script: convenient, but runs code fetched at install time and hides what changes |
+| 2026-12-04 | Traefik on 8080/8443 until Phase 3 | Stop Caddy first: Amorini would be down until it moves into k3s |

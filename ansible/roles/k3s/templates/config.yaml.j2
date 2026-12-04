@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+# Read by `k3s server` at start. Changes need a restart (handled by Ansible).
+node-ip: {{ k3s_node_ip }}
+tls-san:
+  - {{ k3s_node_ip }}
+cluster-cidr: {{ k3s_cluster_cidr }}
+service-cidr: {{ k3s_service_cidr }}
+write-kubeconfig-mode: "0600"
+# Secrets decrypted by KSOPS are stored encrypted in the datastore.
+secrets-encryption: true
+default-local-storage-path: {{ k3s_storage_dir }}
+kubelet-arg:
+{% for arg in k3s_kubelet_args %}
+  - {{ arg }}
+{% endfor %}

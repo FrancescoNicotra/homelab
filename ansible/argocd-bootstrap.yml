@@ -1,0 +1,74 @@
+# One-off: install ArgoCD in k3s and hand the cluster over to git.
+# Runs on the admin machine against the kubeconfig written by the k3s role;
+# no sudo on the server, so no -K.
+#
+#   ansible-playbook argocd-bootstrap.yml
+#
+# Afterwards ArgoCD manages itself (clusters/homelab/apps/argocd.yaml) and
+# everything else under clusters/homelab/apps. Running this again is safe: it
+# converges to the same state.
+- name: Bootstrap ArgoCD
+  hosts: homehub
+  connection: local
+  gather_facts: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    argocd_kubeconfig: "{{ lookup('env', 'HOME') }}/.kube/homehub.yaml"
+    argocd_namespace: argocd
+    argocd_chart_version: 10.20.4
+    argocd_repo_root: "{{ playbook_dir | dirname }}"
+    argocd_values_file: "{{ argocd_repo_root }}/clusters/homelab/manifests/argocd/values.yaml"
+    argocd_self_app: "{{ lookup('ansible.builtin.file', argocd_repo_root ~ '/clusters/homelab/apps/argocd.yaml') | from_yaml }}"
+  environment:
+    K8S_AUTH_KUBECONFIG: "{{ argocd_kubeconfig }}"
+  tasks:
+    - name: Check the inputs
+      ansible.builtin.assert:
+        that:
+          - homehub_argocd_age_key is defined
+          - homehub_argocd_age_key is match('AGE-SECRET-KEY-')
+          # The bootstrap and the self-managing Application must install the same chart.
+          - argocd_self_app.spec.sources[0].targetRevision | string == argocd_chart_version | string
+        fail_msg: >-
+          Either group_vars/homehub/argocd.sops.yml did not decrypt, or the chart version
+          here differs from clusters/homelab/apps/argocd.yaml.
+        quiet: true
+
+    - name: Create the argocd namespace
+      kubernetes.core.k8s:
+        api_version: v1
+        kind: Namespace
+        name: "{{ argocd_namespace }}"
+        state: present
+
+    # The cluster's own age key: decrypts clusters/**/*.sops.yaml and nothing else.
+    - name: Store the cluster age key for KSOPS
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Secret
+          metadata:
+            name: sops-age
+            namespace: "{{ argocd_namespace }}"
+          type: Opaque
+          stringData:
+            keys.txt: "{{ homehub_argocd_age_key }}\n"
+      no_log: true
+
+    - name: Install ArgoCD with the values kept in git
+      kubernetes.core.helm:
+        name: argocd
+        chart_ref: argo-cd
+        chart_repo_url: https://argoproj.github.io/argo-helm
+        chart_version: "{{ argocd_chart_version }}"
+        release_namespace: "{{ argocd_namespace }}"
+        values_files:
+          - "{{ argocd_values_file }}"
+        wait: true
+        wait_timeout: 10m
+
+    - name: Hand over to git (app of apps)
+      kubernetes.core.k8s:
+        state: present
+        src: "{{ argocd_repo_root }}/clusters/homelab/bootstrap/root-app.yaml"

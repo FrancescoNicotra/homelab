@@ -1,0 +1,30 @@
+# ArgoCD manages itself: same chart and values the bootstrap installed.
+# Keep spec.sources[0].targetRevision equal to argocd_chart_version in
+# ansible/argocd-bootstrap.yml (the bootstrap checks it).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://argoproj.github.io/argo-helm
+      chart: argo-cd
+      targetRevision: 10.20.4
+      helm:
+        releaseName: argocd
+        valueFiles:
+          - $values/clusters/homelab/manifests/argocd/values.yaml
+    - repoURL: https://github.com/FrancescoNicotra/homelab.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

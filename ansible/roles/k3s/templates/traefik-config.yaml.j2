@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+# Values for the Traefik chart bundled with k3s. k3s applies this file itself.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    ports:
+      web:
+        exposedPort: {{ k3s_traefik_http_port }}
+      websecure:
+        exposedPort: {{ k3s_traefik_https_port }}

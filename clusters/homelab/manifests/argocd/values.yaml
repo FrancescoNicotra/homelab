@@ -1,0 +1,92 @@
+# Values for the argo-cd chart, used twice: by the one-off bootstrap
+# (ansible/argocd-bootstrap.yml) and by the self-managing Application
+# (clusters/homelab/apps/argocd.yaml).
+global:
+  domain: argocd.home.francesconicotra.com
+
+configs:
+  params:
+    # Traefik terminates TLS with the wildcard certificate.
+    server.insecure: true
+  cm:
+    # Port 8443 until Traefik moves to 443 in Phase 3.
+    url: https://argocd.home.francesconicotra.com:8443
+    # KSOPS runs as a kustomize exec plugin to decrypt *.sops.yaml Secrets.
+    kustomize.buildOptions: --enable-alpha-plugins --enable-exec
+    exec.enabled: false
+    statusbadge.enabled: false
+    # Local admin until Authelia provides OIDC login.
+    admin.enabled: true
+
+# Not needed on one node with one admin.
+dex:
+  enabled: false
+notifications:
+  enabled: false
+
+server:
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    annotations:
+      traefik.ingress.kubernetes.io/router.entrypoints: websecure
+      traefik.ingress.kubernetes.io/router.tls: "true"
+    # No secretName: Traefik serves the wildcard certificate from its default TLS store.
+    tls: false
+    extraTls:
+      - hosts:
+          - argocd.home.francesconicotra.com
+  resources:
+    requests: {cpu: 20m, memory: 64Mi}
+    limits: {memory: 256Mi}
+
+controller:
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {memory: 768Mi}
+
+redis:
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {memory: 128Mi}
+
+applicationSet:
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {memory: 128Mi}
+
+# KSOPS (https://github.com/viaduct-ai/kustomize-sops): an init container copies
+# ksops and a matching kustomize into the repo server. The age key comes from
+# the Secret sops-age, created by the bootstrap and never stored in git.
+# v4.5.1 is built with sops 3.12 / age 1.3, which read post-quantum keys (age1pq1).
+repoServer:
+  initContainers:
+    - name: install-ksops
+      image: viaductoss/ksops:v4.5.1
+      # Distroless image, no shell: ksops copies itself and kustomize.
+      command: [/usr/local/bin/ksops, install, --with-kustomize, /custom-tools]
+      volumeMounts:
+        - name: custom-tools
+          mountPath: /custom-tools
+  volumes:
+    - name: custom-tools
+      emptyDir: {}
+    - name: sops-age
+      secret:
+        secretName: sops-age
+  volumeMounts:
+    - name: custom-tools
+      mountPath: /usr/local/bin/kustomize
+      subPath: kustomize
+    - name: custom-tools
+      mountPath: /usr/local/bin/ksops
+      subPath: ksops
+    - name: sops-age
+      mountPath: /home/argocd/.config/sops/age
+      readOnly: true
+  env:
+    - name: SOPS_AGE_KEY_FILE
+      value: /home/argocd/.config/sops/age/keys.txt
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {memory: 512Mi}
