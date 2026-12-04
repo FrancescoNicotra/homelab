@@ -4,7 +4,7 @@ A self-hosted Ubuntu home server rebuilt as code: Ansible configures the host, k
 
 [![lint](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml/badge.svg)](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml)
 
-> **Status:** Phase 1 in progress: `common`, `hardening`, native `wireguard`, `dnsmasq`, `samba`, `duckdns` and `voice_translator` applied (wg-easy retired, existing clients reconnected unchanged); RedM, the PHP portfolio and the native databases decommissioned with final archives ([inventory](docs/inventory.md#decommissioned-on-2026-12-04)). Next: a full idempotency run. See the [roadmap](#roadmap).
+> **Status:** Phase 1 done on 2026-12-04: the host (`common`, `hardening`, native `wireguard`, `dnsmasq`, `samba`, `duckdns`, `voice_translator`) is fully described by `ansible/site.yml`, and a second run reports `changed=0`. wg-easy is retired with existing clients unchanged; RedM, the PHP portfolio and the native databases are decommissioned with final archives ([inventory](docs/inventory.md#decommissioned-on-2026-12-04)). Next: Phase 2, k3s and ArgoCD. See the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -73,7 +73,7 @@ Edit secrets with `sops ansible/group_vars/homehub/secrets.sops.yml`.
 ## Roadmap
 
 - [x] **Phase 0** Repository, tooling, SOPS, CI. Done when CI is green and gitleaks finds nothing.
-- [ ] **Phase 1** Ansible foundations: hardening, native WireGuard, host services. Done when a second run reports 0 changes.
+- [x] **Phase 1** Ansible foundations: hardening, native WireGuard, host services. Done when a second run reports 0 changes (2026-12-04).
 - [ ] **Phase 2** k3s + ArgoCD + cert-manager + Authelia (SSO, 2FA). Done when a commit on `main` changes an app with no manual `kubectl apply`.
 - [ ] **Phase 3** Migrate Immich, Amorini and CouchDB, then remove Docker and Caddy. Done when nothing runs that is not defined here.
 - [ ] **Phase 4** Observability: Prometheus, Grafana, Loki, SLOs with Sloth, Telegram alerts. Done when a test alert reaches Telegram with a runbook link.
