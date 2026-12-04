@@ -66,7 +66,7 @@
         values_files:
           - "{{ argocd_values_file }}"
         wait: true
-        wait_timeout: 10m
+        timeout: 10m
 
     - name: Hand over to git (app of apps)
       kubernetes.core.k8s:
