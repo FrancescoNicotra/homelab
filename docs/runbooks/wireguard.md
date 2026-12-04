@@ -14,6 +14,7 @@ Server key and peers: `ansible/group_vars/homehub/wireguard.sops.yml`.
 | Firewall | `sudo ufw status verbose \| grep -i -e 51820 -e wg0` | 51820/udp allowed, route rule on `wg0` |
 
 A device that connects but has no internet: check forwarding and NAT.
+A device that connects but opens nothing: clients use the server as DNS, so check that UFW allows 53 from the VPN subnet (`grep 'IN=wg0' /var/log/ufw.log`). This was the one incident of the 2026-12-04 migration.
 A device with no handshake at all: check the router forward of 51820/udp and the public endpoint in the client config.
 
 ## Revoke a device
