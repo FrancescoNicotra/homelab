@@ -36,7 +36,8 @@ JSON, save, commit and push.
 
 ArgoCD logs in through Authelia (*Log in via Authelia*). Authelia lets only the
 `admins` group through, with the second factor; ArgoCD maps that group to `role:admin`
-(`configs.rbac` in `clusters/homelab/manifests/argocd/values.yaml`).
+(`configs.rbac` in `clusters/homelab/manifests/argocd/values.yaml`). The local `admin`
+user is disabled (`admin.enabled: false`): there is no ArgoCD password to steal.
 
 | Piece | Where |
 | --- | --- |
@@ -79,6 +80,10 @@ a phone does not lock anyone out.
 - Authelia down: every protected app answers 401/500. Use `kubectl` (it does not go
   through Authelia) to read the logs. Break glass for one app: remove the
   middleware annotation from its Ingress in a commit.
+- ArgoCD with Authelia down: syncing from git goes on (the controller needs no login), only
+  the UI is closed. Use `kubectl`, or `argocd app list --core` (the argocd CLI talking to the
+  cluster through the kubeconfig, no server login). Re-enable the local `admin` only as a
+  last resort, with a commit setting `admin.enabled: true`.
 
 ## Secrets
 

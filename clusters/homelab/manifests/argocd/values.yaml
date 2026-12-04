@@ -15,8 +15,9 @@ configs:
     kustomize.buildOptions: --enable-alpha-plugins --enable-exec
     exec.enabled: false
     statusbadge.enabled: false
-    # Local admin kept until the first SSO login works, then disabled.
-    admin.enabled: true
+    # No local accounts: login only through Authelia. Break glass in
+    # docs/runbooks/authelia.md.
+    admin.enabled: false
     # Login through Authelia (password + second factor). Authelia only lets the
     # admins group in; the RBAC below maps that group to role:admin.
     oidc.config: |
