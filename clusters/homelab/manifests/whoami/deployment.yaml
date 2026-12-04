@@ -28,7 +28,7 @@ spec:
           env:
             # Shown as "Name:" in the response: change it in a commit to test the GitOps loop.
             - name: WHOAMI_NAME
-              value: homehub-gitops-v1
+              value: homehub-gitops-v2
           ports:
             - name: http
               containerPort: 8080
