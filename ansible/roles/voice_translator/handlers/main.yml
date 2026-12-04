@@ -1,0 +1,5 @@
+- name: Restart voice_translator
+  ansible.builtin.systemd_service:
+    name: "{{ voice_translator_service }}"
+    state: restarted
+    daemon_reload: true
