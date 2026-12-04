@@ -48,3 +48,19 @@ This is the "before" picture: every line here ends up either **codified** in thi
 1. **Ports 80/443**: Caddy holds them; Traefik (k3s) needs them. Phase 2 runs Traefik on 8080/8443, Phase 3 cuts over.
 2. **Pod CIDR**: the wg-easy Docker bridge `10.42.42.0/24` overlaps the k3s default pod CIDR `10.42.0.0/16`. It disappears when WireGuard goes native (Phase 1); Phase 2 checks there are no `10.42/16` or `10.43/16` routes before installing k3s.
 3. **RAM**: 5.7 GiB for everything. Budget in [architecture.md](architecture.md#memory-budget).
+
+## Decommissioned on 2026-12-04
+
+Run with `ansible/decommission.yml` (backup run, archives checked, then removal run).
+Final archives and SHA-256 sums are on the admin machine in `~/Backups/homehub-2026-12-04`, outside this repository (personal data, database credentials).
+
+| Removed | Archive |
+| --- | --- |
+| RedM / txAdmin, unit `redm` | `redm.tar.gz`, `mariadb-all.sql.gz` (database `vorpv2`) |
+| PHP portfolio, php-fpm 8.3, composer | `portfolio.tar.gz`, `postgresql16-all.sql.gz` (`portfolio_db`; also `fastnotedb` with one note, and an empty `admin`) |
+| MariaDB, PostgreSQL 16, Redis, snap `postgresql10` | dumps above, `redis.tar.gz`, `snap-postgresql10.tar.gz`, configs in `etc.tar.gz` |
+| Users `redm` and `francesco` (never logged in) | `home-redm.tar.gz`, `home-francesco.tar.gz` |
+| fail2ban 1.1.1.dev1 installed from source in `/usr/local` (it shadowed the apt package) | not needed: the apt package and the `hardening` role replace it |
+| Plain-text copies of secrets: `~/wg-easy.db`, `~/duckdns`, `~/setup-video-share.sh`, an `smb.conf` backup | not needed: the values live in SOPS |
+
+Caddy stays with only the `amorini.home.arpa` site until Phase 3. UFW no longer opens 30120/40120 (RedM) or 3000 (Amorini binds 127.0.0.1 and is reached through Caddy).

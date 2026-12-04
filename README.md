@@ -4,7 +4,7 @@ A self-hosted Ubuntu home server rebuilt as code: Ansible configures the host, k
 
 [![lint](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml/badge.svg)](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml)
 
-> **Status:** Phase 1 in progress: `common`, `hardening`, native `wireguard`, `dnsmasq`, `samba`, `duckdns` and `voice_translator` applied (wg-easy retired, existing clients reconnected unchanged; second run `changed=0` verified up to `wireguard`). Next: decommissioning, then a full idempotency run. See the [roadmap](#roadmap).
+> **Status:** Phase 1 in progress: `common`, `hardening`, native `wireguard`, `dnsmasq`, `samba`, `duckdns` and `voice_translator` applied (wg-easy retired, existing clients reconnected unchanged); RedM, the PHP portfolio and the native databases decommissioned with final archives ([inventory](docs/inventory.md#decommissioned-on-2026-12-04)). Next: a full idempotency run. See the [roadmap](#roadmap).
 
 ## Architecture
 
