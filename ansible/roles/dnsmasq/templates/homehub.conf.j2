@@ -1,0 +1,20 @@
+# {{ ansible_managed }}
+listen-address={{ dnsmasq_listen_address }}
+bind-interfaces
+
+# Never forward plain names or private reverse lookups to public resolvers.
+domain-needed
+bogus-priv
+
+no-resolv
+{% for server in dnsmasq_upstream_servers %}
+server={{ server }}
+{% endfor %}
+
+{% for domain in dnsmasq_local_domains %}
+local=/{{ domain }}/
+{% endfor %}
+
+{% for record in dnsmasq_addresses %}
+address=/{{ record.name }}/{{ record.ip }}
+{% endfor %}

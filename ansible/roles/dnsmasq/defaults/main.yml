@@ -1,0 +1,26 @@
+# Local DNS for VPN clients (they use 192.168.1.253 as their resolver).
+# LAN devices use the router's DNS today.
+
+dnsmasq_listen_address: "{{ homehub_lan_ip }}"
+
+# Upstream resolvers. `no-resolv` in the template makes these the only ones,
+# instead of also forwarding to systemd-resolved through /etc/resolv.conf.
+dnsmasq_upstream_servers:
+  - 1.1.1.1
+  - 9.9.9.9
+
+# Answered locally, never forwarded to public DNS.
+dnsmasq_local_domains:
+  - home.arpa
+  - "{{ homehub_internal_domain }}"
+
+# `address=/name/ip` also matches every subdomain of name, so the internal
+# domain entry covers *.home.francesconicotra.com (Traefik, from Phase 2).
+dnsmasq_addresses:
+  - { name: amorini.home.arpa, ip: "{{ homehub_lan_ip }}" }
+  - { name: "{{ homehub_internal_domain }}", ip: "{{ homehub_lan_ip }}" }
+
+dnsmasq_config_file: /etc/dnsmasq.d/10-homehub.conf
+# Hand-written before this repository; replaced by dnsmasq_config_file.
+dnsmasq_legacy_files:
+  - /etc/dnsmasq.d/amorini.conf

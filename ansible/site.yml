@@ -14,3 +14,5 @@
       tags: [hardening]
     - role: wireguard
       tags: [wireguard]
+    - role: dnsmasq
+      tags: [dnsmasq]

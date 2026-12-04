@@ -1,0 +1,9 @@
+galaxy_info:
+  author: Francesco Nicotra
+  description: Local DNS (dnsmasq) for VPN clients and split DNS for the internal domain
+  license: MIT
+  min_ansible_version: "2.17"
+  platforms:
+    - name: Ubuntu
+      versions: [noble]
+dependencies: []
