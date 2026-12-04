@@ -116,3 +116,5 @@ kubelet runs with `system-reserved`, `kube-reserved` and eviction thresholds, so
 | 2026-12-04 | Authelia one-time codes written to a file on the PVC, read with `kubectl exec` | SMTP through a mail provider: one more credential to keep, for codes needed only when registering a device |
 | 2026-12-04 | Password hashes made on the admin machine by `scripts/authelia-user.sh` (argon2 reference CLI), stored with SOPS | Self-service password change in Authelia: the users file would live outside git |
 | 2026-12-04 | ArgoCD login through Authelia (OIDC), only the `admins` group, local `admin` disabled after the first SSO login | Forward-auth in front of ArgoCD: protects the UI but breaks the API and keeps a second password |
+| 2026-12-04 | CouchDB without Authelia: its own login, admin-only databases, a NetworkPolicy that admits only Traefik | Forward-auth: LiveSync uses basic auth and cannot follow a login page |
+| 2026-12-04 | CouchDB data moved by replication into a fresh 3.5 server, same admin credentials | Copy the data directory: ties the new server to the old version's files |

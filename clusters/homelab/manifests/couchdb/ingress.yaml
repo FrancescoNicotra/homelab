@@ -1,0 +1,27 @@
+# No Authelia middleware: LiveSync talks to CouchDB with HTTP basic auth and
+# cannot follow a login page. CouchDB's own login protects it (admin-only
+# databases), and like every app it is reachable only from the LAN and the VPN.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: couchdb
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: traefik
+  # No secretName: Traefik serves the wildcard certificate from its default TLS store.
+  tls:
+    - hosts:
+        - couchdb.home.francesconicotra.com
+  rules:
+    - host: couchdb.home.francesconicotra.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: couchdb
+                port:
+                  name: http

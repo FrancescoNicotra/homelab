@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: couchdb
+  labels:
+    app.kubernetes.io/name: couchdb
+spec:
+  serviceName: couchdb
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: couchdb
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: couchdb
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        # The image's couchdb user: the entrypoint skips its root-only chown steps.
+        runAsNonRoot: true
+        runAsUser: 5984
+        runAsGroup: 5984
+        fsGroup: 5984
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: couchdb
+          image: couchdb:3.5.3
+          envFrom:
+            # COUCHDB_USER, COUCHDB_PASSWORD, COUCHDB_SECRET, COUCHDB_ERLANG_COOKIE
+            - secretRef:
+                name: couchdb
+          ports:
+            - name: http
+              containerPort: 5984
+          # TCP probes: every HTTP endpoint, /_up included, asks for a login.
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 30
+          resources:
+            requests: {cpu: 20m, memory: 96Mi}
+            limits: {memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            # The entrypoint writes etc/local.d/docker.ini and the Erlang cookie
+            # under /opt/couchdb at every start.
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /opt/couchdb/data
+            - name: config
+              mountPath: /opt/couchdb/etc/default.d/90-homehub.ini
+              subPath: homehub.ini
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: couchdb-config
+  # local-path keeps it under /srv/k3s-data on the host, which Phase 5 backs up.
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 1Gi

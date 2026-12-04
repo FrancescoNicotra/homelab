@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: couchdb
+resources:
+  - namespace.yaml
+  - statefulset.yaml
+  - service.yaml
+  - networkpolicy.yaml
+  - ingress.yaml
+# Hashed name: a config change rolls the pod.
+configMapGenerator:
+  - name: couchdb-config
+    files:
+      - homehub.ini=files/homehub.ini
+generators:
+  - secret-generator.yaml

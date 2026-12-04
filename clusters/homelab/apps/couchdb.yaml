@@ -1,0 +1,19 @@
+# CouchDB for Obsidian LiveSync: https://couchdb.home.francesconicotra.com:8443
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: couchdb
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/FrancescoNicotra/homelab.git
+    targetRevision: main
+    path: clusters/homelab/manifests/couchdb
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: couchdb
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
