@@ -30,6 +30,10 @@ hardening_ufw_rules:
   - { port: "22", proto: tcp, src: "{{ hardening_vpn_cidr }}", comment: "SSH from VPN" }
   - { port: "445", proto: tcp, src: "{{ hardening_lan_cidr }}", comment: "Samba video" }
   - { port: "445", proto: tcp, src: "{{ hardening_vpn_cidr }}", comment: "Samba video" }
+  # VPN clients use the server as their DNS resolver (dnsmasq, *.home.arpa).
+  - { port: "53", proto: udp, src: "{{ hardening_vpn_cidr }}", comment: "dnsmasq for VPN clients" }
+  - { port: "53", proto: tcp, src: "{{ hardening_vpn_cidr }}", comment: "dnsmasq for VPN clients" }
+  - { port: "443", proto: tcp, src: "{{ hardening_vpn_cidr }}", comment: "Caddy (legacy, Traefik in Phase 3)" }
   - { port: "3000", proto: tcp, src: "{{ hardening_lan_cidr }}", comment: "Amorini (legacy, moves to k3s)" }
   - { port: "3000", proto: any, src: "{{ hardening_vpn_cidr }}", comment: "Amorini (legacy, moves to k3s)" }
   - { port: "30120", proto: any, src: "{{ hardening_lan_cidr }}", comment: "RedM (to decommission)" }
