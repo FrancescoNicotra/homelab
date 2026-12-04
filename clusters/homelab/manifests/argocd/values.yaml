@@ -15,8 +15,22 @@ configs:
     kustomize.buildOptions: --enable-alpha-plugins --enable-exec
     exec.enabled: false
     statusbadge.enabled: false
-    # Local admin until Authelia provides OIDC login.
+    # Local admin kept until the first SSO login works, then disabled.
     admin.enabled: true
+    # Login through Authelia (password + second factor). Authelia only lets the
+    # admins group in; the RBAC below maps that group to role:admin.
+    oidc.config: |
+      name: Authelia
+      issuer: https://auth.home.francesconicotra.com:8443
+      clientID: argocd
+      clientSecret: $argocd-oidc-authelia:client_secret
+      requestedScopes: [openid, profile, email, groups]
+  rbac:
+    # No permissions unless a rule grants them.
+    policy.default: ""
+    policy.csv: |
+      g, admins, role:admin
+    scopes: "[groups]"
 
 # Not needed on one node with one admin.
 dex:

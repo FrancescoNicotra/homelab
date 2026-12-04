@@ -13,7 +13,7 @@ else pulled from `clusters/homelab` on `main`.
 
 URLs (port 8443 until Phase 3 moves Traefik to 443):
 
-- ArgoCD: `https://argocd.home.francesconicotra.com:8443`
+- ArgoCD: `https://argocd.home.francesconicotra.com:8443` (login through Authelia, see [authelia.md](authelia.md))
 - Smoke test: `https://whoami.home.francesconicotra.com:8443`
 
 ## Build from scratch

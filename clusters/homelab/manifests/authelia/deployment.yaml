@@ -45,6 +45,11 @@ spec:
               value: /secrets/storage_encryption_key
             - name: AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE
               value: /secrets/reset_password_jwt_secret
+            - name: AUTHELIA_IDENTITY_PROVIDERS_OIDC_HMAC_SECRET_FILE
+              value: /secrets/oidc_hmac_secret
+            # Expand {{ secret "/secrets/..." }} in configuration.yml.
+            - name: X_AUTHELIA_CONFIG_FILTERS
+              value: template
           ports:
             - name: http
               containerPort: 9091

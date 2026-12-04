@@ -1,6 +1,8 @@
 # Authelia 4.39 configuration: https://www.authelia.com/configuration/prologue/introduction/
 # No secrets here. They come from the Secret "authelia" (secrets.sops.yaml) as
-# files: see the AUTHELIA_*_FILE variables in deployment.yaml.
+# files: the AUTHELIA_*_FILE variables in deployment.yaml, and the "secret"
+# templates below (X_AUTHELIA_CONFIG_FILTERS=template). The template filter runs
+# on the whole file, comments included: never write template braces in a comment.
 theme: auto
 
 server:
@@ -74,3 +76,39 @@ storage:
 notifier:
   filesystem:
     filename: /data/notification.txt
+
+# OpenID Connect provider: apps with their own login (ArgoCD, later Grafana and
+# Immich) delegate it to Authelia, second factor included.
+identity_providers:
+  oidc:
+    jwks:
+      - key_id: main
+        algorithm: RS256
+        use: sig
+        key: |
+          {{- secret "/secrets/oidc_jwk_rs256.pem" | nindent 10 }}
+    authorization_policies:
+      admins:
+        default_policy: deny
+        rules:
+          - subject: group:admins
+            policy: two_factor
+    # ArgoCD reads the groups from the ID token, not from the userinfo endpoint.
+    claims_policies:
+      argocd:
+        id_token: [email, email_verified, groups, preferred_username, name]
+    clients:
+      - client_id: argocd
+        client_name: Argo CD
+        # argon2id digest; ArgoCD holds the clear value (cluster-config/argocd-oidc.sops.yaml).
+        client_secret: '{{ secret "/secrets/oidc_argocd_client_secret_digest" }}'
+        public: false
+        authorization_policy: admins
+        claims_policy: argocd
+        consent_mode: implicit
+        redirect_uris:
+          - https://argocd.home.francesconicotra.com:8443/auth/callback
+        scopes: [openid, profile, email, groups]
+        response_types: [code]
+        grant_types: [authorization_code]
+        userinfo_signed_response_alg: none
