@@ -19,29 +19,19 @@ hardening_sshd_settings:
 
 # --- UFW -------------------------------------------------------------------
 hardening_lan_cidr: "{{ homehub_lan_cidr }}"
-# WireGuard client subnet (wg-easy default today, kept by the native setup).
-hardening_vpn_cidr: 10.8.0.0/24
-# wg-easy container and its Docker bridge: VPN traffic reaches the host from
-# here until WireGuard runs natively (Phase 1, wireguard role).
-hardening_wg_easy_ip: 10.42.42.42
-hardening_wg_easy_cidr: 10.42.42.0/24
+hardening_vpn_cidr: "{{ homehub_vpn_cidr }}"
 
 hardening_ufw_logging: low
 
 # Rules that must exist. `comment` documents why each hole is open.
+# WireGuard's own rules (51820/udp, routing for VPN clients) live in roles/wireguard.
 hardening_ufw_rules:
-  - { port: "51820", proto: udp, comment: "WireGuard" }
   - { port: "22", proto: tcp, src: "{{ hardening_lan_cidr }}", comment: "SSH from LAN" }
   - { port: "22", proto: tcp, src: "{{ hardening_vpn_cidr }}", comment: "SSH from VPN" }
-  - { port: "22", proto: tcp, src: "{{ hardening_wg_easy_cidr }}", comment: "SSH via wg-easy (legacy)" }
   - { port: "445", proto: tcp, src: "{{ hardening_lan_cidr }}", comment: "Samba video" }
   - { port: "445", proto: tcp, src: "{{ hardening_vpn_cidr }}", comment: "Samba video" }
   - { port: "3000", proto: tcp, src: "{{ hardening_lan_cidr }}", comment: "Amorini (legacy, moves to k3s)" }
   - { port: "3000", proto: any, src: "{{ hardening_vpn_cidr }}", comment: "Amorini (legacy, moves to k3s)" }
-  - { port: "3000", proto: tcp, src: "{{ hardening_wg_easy_ip }}", comment: "Amorini via wg-easy (legacy)" }
-  - { port: "443", proto: tcp, src: "{{ hardening_wg_easy_ip }}", comment: "Caddy via wg-easy (legacy)" }
-  - { port: "53", proto: udp, src: "{{ hardening_wg_easy_ip }}", comment: "dnsmasq via wg-easy (legacy)" }
-  - { port: "53", proto: tcp, src: "{{ hardening_wg_easy_ip }}", comment: "dnsmasq via wg-easy (legacy)" }
   - { port: "30120", proto: any, src: "{{ hardening_lan_cidr }}", comment: "RedM (to decommission)" }
   - { port: "30120", proto: any, src: "{{ hardening_vpn_cidr }}", comment: "RedM (to decommission)" }
   - { port: "40120", proto: tcp, src: "{{ hardening_lan_cidr }}", comment: "txAdmin (to decommission)" }

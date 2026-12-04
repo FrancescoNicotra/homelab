@@ -1,0 +1,32 @@
+# One-off: hand port 51820 from the wg-easy container to native WireGuard.
+# Run it from the home LAN, so SSH does not depend on the VPN being switched.
+#
+#   ansible-playbook wg-easy-migrate.yml --check --diff -K   # dry run
+#   ansible-playbook wg-easy-migrate.yml -K
+#
+# Rollback: docs/runbooks/wireguard.md
+- name: Stop wg-easy
+  hosts: homehub
+  become: true
+  gather_facts: false
+  vars:
+    wg_easy_compose_file: /home/fra/wg-easy/docker-compose.yml
+  tasks:
+    - name: Check that the exported keys are loaded from SOPS
+      ansible.builtin.assert:
+        that:
+          - homehub_wireguard_server_private_key is defined
+          - homehub_wireguard_peers is defined
+        fail_msg: Run wg-easy-export.yml first.
+        quiet: true
+
+    # `down` removes the container and its Docker bridge (10.42.42.0/24, which
+    # would collide with the k3s pod CIDR) but keeps the data volume for rollback.
+    - name: Stop and remove the wg-easy container
+      ansible.builtin.command:
+        argv: [/snap/bin/docker, compose, -f, "{{ wg_easy_compose_file }}", down]
+      register: wg_easy_down
+      changed_when: "'Removed' in wg_easy_down.stderr"
+
+- name: Converge homehub with native WireGuard
+  ansible.builtin.import_playbook: site.yml

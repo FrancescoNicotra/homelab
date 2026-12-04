@@ -1,8 +1,12 @@
 # Non-secret variables for the home server.
-# Secrets live next to this file in secrets.sops.yml (SOPS + age).
+# Secrets live next to this file in *.sops.yml (SOPS + age):
+#   secrets.sops.yml    admin SSH keys, fail2ban allow-list
+#   wireguard.sops.yml  WireGuard server key and peers (from wg-easy-export.yml)
 
 homehub_lan_cidr: 192.168.1.0/24
 homehub_lan_ip: 192.168.1.253
+# WireGuard client subnet (the one wg-easy used, kept so client configs stay valid).
+homehub_vpn_cidr: 10.8.0.0/24
 homehub_timezone: Etc/UTC # current server value; UTC keeps logs and cron unambiguous
 
 # Internal domain served by Traefik with Let's Encrypt (DNS-01 on Cloudflare).

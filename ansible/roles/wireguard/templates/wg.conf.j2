@@ -1,0 +1,21 @@
+# {{ ansible_managed }}
+# Peers come from group_vars/homehub/wireguard.sops.yml.
+[Interface]
+Address = {{ wireguard_address }}{% if wireguard_address6 %}, {{ wireguard_address6 }}{% endif %}
+
+ListenPort = {{ wireguard_port }}
+MTU = {{ wireguard_mtu }}
+PrivateKey = {{ wireguard_private_key }}
+# The router has no route back to the VPN subnet, so masquerade behind the host.
+PostUp = iptables -t nat -A POSTROUTING -s {{ wireguard_cidr }} -o {{ wireguard_wan_interface }} -j MASQUERADE
+PostDown = iptables -t nat -D POSTROUTING -s {{ wireguard_cidr }} -o {{ wireguard_wan_interface }} -j MASQUERADE
+{% for peer in wireguard_peers if peer.enabled | default(true) %}
+
+[Peer]
+# {{ peer.name }}
+PublicKey = {{ peer.public_key }}
+{% if peer.preshared_key | default('') %}
+PresharedKey = {{ peer.preshared_key }}
+{% endif %}
+AllowedIPs = {{ peer.allowed_ips | join(', ') }}
+{% endfor %}

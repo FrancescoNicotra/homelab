@@ -1,0 +1,80 @@
+# One-off: copy the WireGuard server key and the peers out of wg-easy (v15,
+# SQLite) into group_vars/homehub/wireguard.sops.yml, encrypted on the way.
+# The keys only travel inside Ansible (no_log) and land on disk already
+# encrypted, so nothing secret is printed or written in clear text.
+#
+# Reads the server, changes nothing there.
+#
+#   ansible-playbook wg-easy-export.yml -K
+#   ansible-playbook wg-easy-export.yml -K -e wg_easy_export_force=true   # overwrite
+- name: Export wg-easy keys and peers into SOPS
+  hosts: homehub
+  become: true
+  gather_facts: false
+  vars:
+    wg_easy_volume: wg-easy_etc_wireguard
+    wg_easy_sops_file: "{{ playbook_dir }}/group_vars/homehub/wireguard.sops.yml"
+    wg_easy_export_force: false
+    # One JSON object shaped like the vars file. Client private keys are left
+    # out on purpose: the server never needs them.
+    wg_easy_query: >-
+      SELECT json_object(
+        'homehub_wireguard_server_private_key', i.private_key,
+        'homehub_wireguard_server_public_key', i.public_key,
+        'homehub_wireguard_peers', json((
+          SELECT json_group_array(json_object(
+            'name', c.name,
+            'public_key', c.public_key,
+            'preshared_key', c.pre_shared_key,
+            'allowed_ips', json_array(c.ipv4_address || '/32', c.ipv6_address || '/128'),
+            'enabled', json(CASE WHEN c.enabled THEN 'true' ELSE 'false' END)))
+          FROM (SELECT * FROM clients_table WHERE interface_id = 'wg0' ORDER BY id) AS c)))
+      FROM interfaces_table AS i WHERE i.name = 'wg0';
+  tasks:
+    - name: Check for an earlier export
+      ansible.builtin.stat:
+        path: "{{ wg_easy_sops_file }}"
+      delegate_to: localhost
+      become: false
+      vars:
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+      register: wg_easy_sops_stat
+
+    - name: Refuse to overwrite an earlier export
+      ansible.builtin.fail:
+        msg: "{{ wg_easy_sops_file }} exists. Re-run with -e wg_easy_export_force=true to overwrite it."
+      when: wg_easy_sops_stat.stat.exists and not (wg_easy_export_force | bool)
+
+    - name: Find the wg-easy data volume
+      ansible.builtin.command:
+        argv: [/snap/bin/docker, volume, inspect, --format, "{{ '{{' }} .Mountpoint {{ '}}' }}", "{{ wg_easy_volume }}"]
+      register: wg_easy_mountpoint
+      changed_when: false
+      check_mode: false
+
+    - name: Read the interface and the peers from the wg-easy database
+      ansible.builtin.command:
+        argv: [sqlite3, -readonly, "{{ wg_easy_mountpoint.stdout }}/wg-easy.db", "{{ wg_easy_query }}"]
+      register: wg_easy_dump
+      changed_when: false
+      check_mode: false
+      no_log: true
+
+    - name: Write the encrypted vars file
+      community.sops.sops_encrypt:
+        path: "{{ wg_easy_sops_file }}"
+        config_path: "{{ playbook_dir }}/../.sops.yaml"
+        content_yaml: "{{ wg_easy_dump.stdout | from_json }}"
+        force: "{{ wg_easy_export_force | bool }}"
+        mode: "0644"
+      delegate_to: localhost
+      become: false
+      vars:
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+      no_log: true
+
+    - name: Show what was exported (names and addresses only)
+      ansible.builtin.debug:
+        msg: "{{ wg_easy_peers | map(attribute='name') | zip(wg_easy_peers | map(attribute='allowed_ips')) | list }}"
+      vars:
+        wg_easy_peers: "{{ (wg_easy_dump.stdout | from_json).homehub_wireguard_peers }}"

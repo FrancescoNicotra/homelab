@@ -1,0 +1,7 @@
+# wg-quick's ExecReload runs `wg syncconf`: peer changes apply without
+# dropping the tunnels of the other peers. Changing Address, port or PostUp
+# needs `systemctl restart wg-quick@wg0` instead.
+- name: Reload wireguard
+  ansible.builtin.systemd_service:
+    name: wg-quick@{{ wireguard_interface }}
+    state: reloaded

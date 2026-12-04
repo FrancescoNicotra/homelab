@@ -1,0 +1,30 @@
+# Native WireGuard (wg-quick@wg0) replacing the wg-easy container.
+# Server key, port and peer addresses are the ones wg-easy used, so existing
+# client configs keep working unchanged.
+
+wireguard_interface: wg0
+wireguard_port: 51820
+wireguard_mtu: 1420
+wireguard_cidr: "{{ homehub_vpn_cidr }}"
+wireguard_address: 10.8.0.1/24
+# wg-easy also gave every client a ULA IPv6 address. The host has no public
+# IPv6, so this only keeps client configs valid: IPv6 traffic is not routed out.
+wireguard_address6: fdcc:ad94:bacf:61a4::cafe:1/112
+
+# VPN clients reach the LAN and the internet through this interface (NAT).
+wireguard_wan_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
+
+# From group_vars/homehub/wireguard.sops.yml (written by wg-easy-export.yml).
+# Each peer: name, public_key, preshared_key, allowed_ips, enabled.
+# To revoke a device, set `enabled: false` (or delete the peer) and re-run.
+wireguard_private_key: "{{ homehub_wireguard_server_private_key }}"
+wireguard_peers: "{{ homehub_wireguard_peers }}"
+
+# Rules opened for wg-easy, which reached the host from its Docker bridge.
+# Native WireGuard traffic comes from wireguard_cidr instead.
+wireguard_legacy_ufw_rules_absent:
+  - { port: "22", proto: tcp, src: 10.42.42.0/24 }
+  - { port: "3000", proto: tcp, src: 10.42.42.42 }
+  - { port: "443", proto: tcp, src: 10.42.42.42 }
+  - { port: "53", proto: udp, src: 10.42.42.42 }
+  - { port: "53", proto: tcp, src: 10.42.42.42 }

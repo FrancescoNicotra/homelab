@@ -1,0 +1,91 @@
+- name: Install WireGuard tools
+  ansible.builtin.apt:
+    name: wireguard-tools
+    state: present
+
+- name: Check that every peer has a name, a public key and addresses
+  ansible.builtin.assert:
+    that:
+      - wireguard_peers | length > 0
+      - wireguard_peers | rejectattr('name', 'defined') | list | length == 0
+      - wireguard_peers | rejectattr('public_key', 'defined') | list | length == 0
+      - wireguard_peers | rejectattr('allowed_ips', 'defined') | list | length == 0
+    quiet: true
+
+# wg-easy publishes the same port through docker-proxy. The kernel WireGuard
+# socket has no owning process, so any "users:" entry means someone else.
+- name: Find what holds the WireGuard port
+  ansible.builtin.command:
+    argv: [ss, -Hulpn, "sport = :{{ wireguard_port }}"]
+  register: wireguard_port_owner
+  changed_when: false
+  check_mode: false
+
+- name: Stop if another process holds the WireGuard port
+  ansible.builtin.fail:
+    msg: >-
+      UDP {{ wireguard_port }} is held by another process ({{ wireguard_port_owner.stdout }}).
+      If it is wg-easy, migrate with: ansible-playbook wg-easy-migrate.yml -K
+  when:
+    - "'users:' in wireguard_port_owner.stdout"
+    - not ansible_check_mode
+
+- name: Warn (dry run) that the port is still taken
+  ansible.builtin.debug:
+    msg: "UDP {{ wireguard_port }} is held by another process; a real run stops here unless wg-easy-migrate.yml stops it first."
+  when:
+    - "'users:' in wireguard_port_owner.stdout"
+    - ansible_check_mode
+
+- name: Enable IPv4 forwarding for VPN clients
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_forward
+    value: "1"
+    sysctl_file: /etc/sysctl.d/90-wireguard.conf
+    state: present
+    reload: true
+
+- name: Write the WireGuard configuration
+  ansible.builtin.template:
+    src: wg.conf.j2
+    dest: /etc/wireguard/{{ wireguard_interface }}.conf
+    owner: root
+    group: root
+    mode: "0600"
+  # The file holds the server private key and the preshared keys.
+  no_log: true
+  diff: false
+  notify: Reload wireguard
+
+- name: Allow WireGuard from anywhere
+  community.general.ufw:
+    rule: allow
+    port: "{{ wireguard_port | string }}"
+    proto: udp
+    comment: WireGuard
+
+- name: Let VPN clients reach the LAN and the internet
+  community.general.ufw:
+    rule: allow
+    route: true
+    interface_in: "{{ wireguard_interface }}"
+    interface_out: "{{ wireguard_wan_interface }}"
+    from_ip: "{{ wireguard_cidr }}"
+    comment: VPN clients to LAN and internet
+
+- name: Remove the rules opened for the wg-easy bridge
+  community.general.ufw:
+    rule: allow
+    port: "{{ item.port }}"
+    proto: "{{ item.proto }}"
+    from_ip: "{{ item.src }}"
+    delete: true
+  loop: "{{ wireguard_legacy_ufw_rules_absent }}"
+  loop_control:
+    label: "{{ item.port }}/{{ item.proto }} from {{ item.src }}"
+
+- name: Start WireGuard at boot
+  ansible.builtin.systemd_service:
+    name: wg-quick@{{ wireguard_interface }}
+    enabled: true
+    state: started

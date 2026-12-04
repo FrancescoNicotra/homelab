@@ -12,3 +12,5 @@
       tags: [common]
     - role: hardening
       tags: [hardening]
+    - role: wireguard
+      tags: [wireguard]
