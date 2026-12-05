@@ -64,3 +64,19 @@ Final archives and SHA-256 sums are on the admin machine in `~/Backups/homehub-2
 | Plain-text copies of secrets: `~/wg-easy.db`, `~/duckdns`, `~/setup-video-share.sh`, an `smb.conf` backup | not needed: the values live in SOPS |
 
 Caddy stays with only the `amorini.home.arpa` site until Phase 3. UFW no longer opens 30120/40120 (RedM) or 3000 (Amorini binds 127.0.0.1 and is reached through Caddy).
+
+## Decommissioned on 2026-12-05 (Phase 3)
+
+Run with `ansible/decommission-phase3.yml` (tags `voice_translator`, then `cutover-backup` and
+`cutover-remove`), followed by `site.yml` to move Traefik to 80/443. Archives and SHA-256 sums are on
+the admin machine in `~/Backups/homehub-2026-12-05`. `scripts/drift-check.sh` passed right after.
+
+| Removed | Archive |
+| --- | --- |
+| voice_translator, unit `voice-service`, Whisper model cache | `voice_translator.tar.gz` (code only) |
+| Amorini on the host: `~/amorini`, `~/amorini-data`, unit `amorini` | `amorini.tar.gz` (database at the move, code without `node_modules`) |
+| CouchDB 3.4 under Docker (`~/couchdb` except `backup.sh` and `.env`, kept until Phase 5) | `couchdb-docker.tar.gz` |
+| Old Immich under Docker (`~/server/immich-app`: database dumps and thumbnails, no originals) | `immich-docker.tar.gz` |
+| Docker snap, wg-easy compose file | `docker.tar.gz` (also holds the image layers: deletable) |
+| Caddy and its local CA certificate, `amorini.home.arpa` in dnsmasq | `caddy.tar.gz` |
+| Root cron job and script that still dumped the RedM database every night; failed unit `redm` | `redm-leftovers.tar.gz` |
