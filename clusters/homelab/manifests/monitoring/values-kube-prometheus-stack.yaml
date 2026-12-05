@@ -17,7 +17,9 @@ kubelet:
   serviceMonitor:
     metricRelabelings:
       - sourceLabels: [__name__]
-        regex: (apiserver|etcd|workqueue|rest_client|authentication|authorization|apiextensions|aggregator|watch_cache|flowcontrol|field_validation|kube_apiserver|kubernetes_feature|registered_metrics|cardinality_enforcement|storage_operation)_.+
+        regex: "(apiserver|etcd|workqueue|rest_client|authentication|authorization|apiextensions|aggregator|\
+          watch_cache|flowcontrol|field_validation|kube_apiserver|kubernetes_feature|registered_metrics|\
+          cardinality_enforcement|storage_operation)_.+"
         action: drop
 
 # Recording rules feed the bundled dashboards and stay. The chart's alerts
