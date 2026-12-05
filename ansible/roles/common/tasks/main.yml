@@ -42,23 +42,12 @@
 # Hand-written before this repository with `cpupower`, which breaks whenever the
 # matching linux-tools package is missing for a new kernel: sysfs needs nothing.
 - name: Install the CPU governor unit
-  ansible.builtin.copy:
+  ansible.builtin.template:
+    src: cpu-performance.service.j2
     dest: /etc/systemd/system/cpu-performance.service
     owner: root
     group: root
     mode: "0644"
-    content: |
-      # {{ ansible_managed }}
-      [Unit]
-      Description=CPU governor {{ common_cpu_governor }}
-
-      [Service]
-      Type=oneshot
-      RemainAfterExit=yes
-      ExecStart=/bin/sh -c 'for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do echo {{ common_cpu_governor }} > "$$g"; done'
-
-      [Install]
-      WantedBy=multi-user.target
   register: common_cpu_unit
 
 - name: Enable the CPU governor unit at boot
