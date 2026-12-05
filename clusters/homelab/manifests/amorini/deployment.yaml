@@ -30,38 +30,6 @@ spec:
         fsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
-      initContainers:
-        # One-time import of the database from the systemd setup (Phase 3):
-        # copies /import/amorini.db only if the volume has no database yet, and
-        # refuses to start on an empty volume with nothing to import, so the app
-        # never creates a fresh database over a failed import.
-        - name: import-database
-          image: ghcr.io/francesconicotra/amorini
-          command:
-            - sh
-            - -ec
-            - |
-              if [ -f /data/amorini.db ]; then
-                echo "database present, nothing to import"
-              elif [ -f /import/amorini.db ]; then
-                cp /import/amorini.db /data/amorini.db.tmp
-                mv /data/amorini.db.tmp /data/amorini.db
-                echo "database imported"
-              else
-                echo "no database on the volume and none in /import" >&2
-                exit 1
-              fi
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: [ALL]
-          volumeMounts:
-            - name: data
-              mountPath: /data
-            - name: import
-              mountPath: /import
-              readOnly: true
       containers:
         - name: amorini
           image: ghcr.io/francesconicotra/amorini
@@ -116,12 +84,6 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: amorini-data
-        # Staging folder for the one-time import, filled by hand (runbook).
-        # Removed from this file once the import is done.
-        - name: import
-          hostPath:
-            path: /home/fra/amorini-import
-            type: Directory
         - name: cache
           emptyDir:
             sizeLimit: 256Mi

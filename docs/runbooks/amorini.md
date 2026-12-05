@@ -40,7 +40,7 @@ when the token expires; only the next image pull fails (`ImagePullBackOff`).
 | Logs | `kubectl --kubeconfig ~/.kube/homehub.yaml -n amorini logs deploy/amorini` | `Database migrations applied`, no errors |
 | Protection | `curl -s -o /dev/null -w '%{http_code}\n' https://amorini.home.francesconicotra.com:8443` | `302` to Authelia |
 
-## Migration from systemd (Phase 3, one time)
+## Migration from systemd (done 2026-12-05)
 
 The old setup: `amorini.service` running `next start` from `~/amorini`, database
 `~/amorini-data/amorini.db`, Caddy in front on `amorini.home.arpa`.
@@ -64,3 +64,8 @@ The old setup: `amorini.service` running `next start` from `~/amorini`, database
 6. Clean up in a commit: remove the `import-database` init container and the `import`
    volume from `deployment.yaml`; then delete `~/amorini-import` on the server
    (it holds a copy of the data).
+
+Done on 2026-12-05: database imported (integrity check ok), both users moved to the new
+address, home-screen app and notifications set up again; the import step and the staged copy
+are removed. The old code (`~/amorini`), database (`~/amorini-data`) and the disabled unit
+stay on the server until the Phase 3 cutover.
