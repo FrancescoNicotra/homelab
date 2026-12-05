@@ -16,7 +16,9 @@ spec:
       description: Immich answers HTTP requests without a 5xx (measured at Traefik), 30 days.
       sli:
         events:
-          errorQuery: sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes",code=~"5.."}[{{.window}}]))
+          # "or vector(0)": with no 5xx yet there is no error series, and the ratio
+          # would be empty instead of 0.
+          errorQuery: (sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes",code=~"5.."}[{{.window}}])) or vector(0))
           totalQuery: sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes"}[{{.window}}]))
       alerting:
         name: ImmichErrorBudgetBurn

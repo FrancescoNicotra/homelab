@@ -17,7 +17,7 @@ spec:
   - name: sloth-slo-sli-recordings-immich-requests-availability
     rules:
     - expr: |
-        (sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes",code=~"5.."}[5m])))
+        ((sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes",code=~"5.."}[5m])) or vector(0)))
         /
         (sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes"}[5m])))
       labels:
@@ -28,7 +28,7 @@ spec:
         sloth_window: 5m
       record: slo:sli_error:ratio_rate5m
     - expr: |
-        (sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes",code=~"5.."}[30m])))
+        ((sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes",code=~"5.."}[30m])) or vector(0)))
         /
         (sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes"}[30m])))
       labels:
@@ -39,7 +39,7 @@ spec:
         sloth_window: 30m
       record: slo:sli_error:ratio_rate30m
     - expr: |
-        (sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes",code=~"5.."}[1h])))
+        ((sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes",code=~"5.."}[1h])) or vector(0)))
         /
         (sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes"}[1h])))
       labels:
@@ -50,7 +50,7 @@ spec:
         sloth_window: 1h
       record: slo:sli_error:ratio_rate1h
     - expr: |
-        (sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes",code=~"5.."}[2h])))
+        ((sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes",code=~"5.."}[2h])) or vector(0)))
         /
         (sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes"}[2h])))
       labels:
@@ -61,7 +61,7 @@ spec:
         sloth_window: 2h
       record: slo:sli_error:ratio_rate2h
     - expr: |
-        (sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes",code=~"5.."}[6h])))
+        ((sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes",code=~"5.."}[6h])) or vector(0)))
         /
         (sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes"}[6h])))
       labels:
@@ -72,7 +72,7 @@ spec:
         sloth_window: 6h
       record: slo:sli_error:ratio_rate6h
     - expr: |
-        (sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes",code=~"5.."}[1d])))
+        ((sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes",code=~"5.."}[1d])) or vector(0)))
         /
         (sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes"}[1d])))
       labels:
@@ -83,7 +83,7 @@ spec:
         sloth_window: 1d
       record: slo:sli_error:ratio_rate1d
     - expr: |
-        (sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes",code=~"5.."}[3d])))
+        ((sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes",code=~"5.."}[3d])) or vector(0)))
         /
         (sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes"}[3d])))
       labels:
