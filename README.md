@@ -4,7 +4,7 @@ A self-hosted Ubuntu home server rebuilt as code: Ansible configures the host, k
 
 [![lint](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml/badge.svg)](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml)
 
-> **Status:** Phase 3 done on 2026-12-05: Immich, Amorini and CouchDB run in k3s behind Authelia (SSO, 2FA; [runbook](docs/runbooks/authelia.md)), Traefik serves every app on 443 with a Let's Encrypt wildcard certificate, and Docker and Caddy are gone: `scripts/drift-check.sh` finds nothing running on the server that this repository does not define ([CouchDB](docs/runbooks/couchdb.md), [Amorini](docs/runbooks/amorini.md), [Immich](docs/runbooks/immich.md)). Phase 2 (2026-12-04): k3s installed by Ansible, ArgoCD manages itself and every app from `clusters/homelab` ([runbook](docs/runbooks/k3s-argocd.md)). In progress: Phase 4, observability ([runbook](docs/runbooks/monitoring.md)). See the [roadmap](#roadmap).
+> **Status:** Phase 4 done on 2026-12-05: Prometheus, Alertmanager, Grafana (login through Authelia), Loki and Grafana Alloy run in k3s; ten alerts and Immich's SLO (Sloth, multi-window burn rate) reach Telegram with a link to their runbook, verified with a test alert ([monitoring](docs/runbooks/monitoring.md), [alerts](docs/runbooks/alerts.md)). Phase 3 (2026-12-05): Immich, Amorini and CouchDB run in k3s behind Authelia, Traefik on 443, Docker and Caddy gone, `scripts/drift-check.sh` finds nothing undefined on the server. Next: Phase 5, backup and restore. See the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -77,7 +77,7 @@ Edit secrets with `sops ansible/group_vars/homehub/secrets.sops.yml`.
 - [x] **Phase 1** Ansible foundations: hardening, native WireGuard, host services. Done when a second run reports 0 changes (2026-12-04).
 - [x] **Phase 2** k3s + ArgoCD + cert-manager. Done when a commit on `main` changes an app with no manual `kubectl apply` (2026-12-04).
 - [x] **Phase 3** Authelia (SSO, 2FA) in front of every app, then migrate Immich, Amorini and CouchDB and remove Docker and Caddy. Done when nothing runs that is not defined here: `scripts/drift-check.sh` passes (2026-12-05).
-- [ ] **Phase 4** Observability: Prometheus, Grafana, Loki, SLOs with Sloth, Telegram alerts. Done when a test alert reaches Telegram with a runbook link.
+- [x] **Phase 4** Observability: Prometheus, Grafana, Loki, SLOs with Sloth, Telegram alerts. Done when a test alert reaches Telegram with a runbook link (2026-12-05).
 - [ ] **Phase 5** Backups with restic and a timed restore test.
 - [ ] **Phase 6** Disaster recovery drill on a clean VM, with the measured time.
 

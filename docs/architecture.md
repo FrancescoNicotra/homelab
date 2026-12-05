@@ -93,6 +93,11 @@ available, no swap. Largest processes: k3s server 1.2 GiB, Immich server 0.9 GiB
 ArgoCD controller 0.2 GiB. Pod memory requests: 2.0 of 4.0 GiB allocatable. Phase 4's
 components request ~0.8 GiB and are limited to ~3 GiB in total.
 
+Measured on 2026-12-05 with Phase 4 running: 0.7 GiB available, 0.3 GiB of swap used.
+Prometheus 570 Mi (before the dropped API server series leave its head), Grafana 504 Mi
+(with its two sidecars), Loki 95 Mi, Alloy 113 Mi. Tight: re-measure, and trim Grafana or
+ArgoCD's controller if `HostMemoryLow` fires.
+
 ## Decisions log
 
 | Date | Decision | Alternatives considered |
