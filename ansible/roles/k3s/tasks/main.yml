@@ -89,18 +89,29 @@
   notify: Restart k3s
 
 # Rules from the k3s documentation for UFW hosts. Ports published by k3s
-# (Traefik on 8443) are DNAT-ed to pods and, like Docker's, bypass these INPUT
-# rules: the 8443 rule documents the intent, the router keeps them off the internet.
+# (Traefik on 80/443) are DNAT-ed to pods and, like Docker's, bypass these INPUT
+# rules: the 443 rule documents the intent, the router keeps them off the internet.
 - name: Open the Kubernetes API and Traefik to the LAN and the VPN
   community.general.ufw:
     rule: allow
     port: "{{ item.0 }}"
     proto: tcp
     from_ip: "{{ item.1 }}"
-    comment: "{{ 'k3s API' if item.0 == '6443' else 'Traefik HTTPS (temporary port until Phase 3)' }}"
+    comment: "{{ 'k3s API' if item.0 == '6443' else 'Traefik HTTPS' }}"
   loop: "{{ ['6443', k3s_traefik_https_port | string] | product([k3s_lan_cidr, k3s_vpn_cidr]) | list }}"
   loop_control:
     label: "{{ item.0 }}/tcp from {{ item.1 }}"
+
+- name: Close the port Traefik used before Phase 3
+  community.general.ufw:
+    rule: allow
+    port: "{{ k3s_traefik_legacy_https_port | string }}"
+    proto: tcp
+    from_ip: "{{ item }}"
+    delete: true
+  loop:
+    - "{{ k3s_lan_cidr }}"
+    - "{{ k3s_vpn_cidr }}"
 
 - name: Let pods and services reach the host
   community.general.ufw:

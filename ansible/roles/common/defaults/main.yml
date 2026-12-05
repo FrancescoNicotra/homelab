@@ -27,10 +27,15 @@ common_packages:
 common_admin_user: fra
 common_admin_authorized_keys: "{{ homehub_admin_authorized_keys | default([]) }}"
 
-# Services retired in Phase 1 (decommission.yml). Kept absent so a later
+# Services retired in Phase 1 (decommission.yml) and Phase 3 (decommission-phase3.yml). Kept absent so a later
 # `apt install` by hand shows up as drift on the next run.
 common_packages_absent:
   - mariadb-server
   - postgresql-16
   - redis-server
   - php8.3-fpm
+  - caddy
+
+# CPU frequency governor, set at every boot. `performance` keeps the low-power
+# Ryzen 3 3250U at full clock: steadier latency for the cluster and Immich's jobs.
+common_cpu_governor: performance

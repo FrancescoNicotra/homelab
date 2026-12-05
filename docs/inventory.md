@@ -45,7 +45,7 @@ This is the "before" picture: every line here ends up either **codified** in thi
 
 ## Known conflicts
 
-1. **Ports 80/443**: Caddy holds them; Traefik (k3s) needs them. Phase 2 runs Traefik on 8080/8443, Phase 3 cuts over.
+1. **Ports 80/443**: Caddy held them; Traefik (k3s) needs them. Phase 2 ran Traefik on 8080/8443; Phase 3's cutover (`ansible/decommission-phase3.yml`, then `site.yml`) removes Caddy and moves Traefik to 80/443.
 2. **Pod CIDR**: the wg-easy Docker bridge `10.42.42.0/24` overlaps the k3s default pod CIDR `10.42.0.0/16`. It disappears when WireGuard goes native (Phase 1); Phase 2 checks there are no `10.42/16` or `10.43/16` routes before installing k3s.
 3. **RAM**: 5.7 GiB for everything. Budget in [architecture.md](architecture.md#memory-budget).
 

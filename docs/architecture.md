@@ -121,3 +121,6 @@ kubelet runs with `system-reserved`, `kube-reserved` and eviction thresholds, so
 | 2026-12-05 | Immich from plain manifests (server, machine learning, Valkey), v3.4.2 | The official chart (planned): its default image lags (v3.2), it would need Helm inside kustomize or a second source, and its config Secret could not carry KSOPS's hash |
 | 2026-12-05 | Immich behind its own login with OIDC to Authelia, no forward-auth | Forward-auth: the mobile app and API keys cannot pass a login page |
 | 2026-12-05 | Immich settings in a file where SOPS encrypts only `oauth.clientSecret` | All settings in an encrypted Secret: unreadable diffs. Settings in the web UI: not as code |
+| 2026-12-05 | Traefik on 80/443 after Caddy is removed; port 80 only redirects to HTTPS; 600 s read timeout on 443 | Keep 8443: every URL carries a port. Default 60 s timeout: large Immich uploads over the VPN fail |
+| 2026-12-05 | CPU governor set through sysfs by a unit in `roles/common` | The hand-made `cpupower` unit: breaks when the linux-tools package of a new kernel is missing |
+| 2026-12-05 | `scripts/drift-check.sh` compares sockets, running services, failed units and cron with an allowlist in the script, Ubuntu's own services included and labelled | Compare with a fresh Ubuntu image: needs a second machine and still flags the same base services |

@@ -33,7 +33,7 @@ hardening_ufw_rules:
   # VPN clients use the server as their DNS resolver (dnsmasq, *.home.arpa).
   - { port: "53", proto: udp, src: "{{ hardening_vpn_cidr }}", comment: "dnsmasq for VPN clients" }
   - { port: "53", proto: tcp, src: "{{ hardening_vpn_cidr }}", comment: "dnsmasq for VPN clients" }
-  - { port: "443", proto: tcp, src: "{{ hardening_vpn_cidr }}", comment: "Caddy (legacy, Traefik in Phase 3)" }
+  # HTTPS (Traefik, 443) is opened by roles/k3s.
 
 # Rules that must NOT exist: nothing listens on these ports any more.
 hardening_ufw_rules_absent:
@@ -44,7 +44,7 @@ hardening_ufw_rules_absent:
   - { port: "30120", proto: any, src: "{{ hardening_vpn_cidr }}" }
   - { port: "40120", proto: tcp, src: "{{ hardening_lan_cidr }}" } # txAdmin, decommissioned 2026-12
   - { port: "40120", proto: tcp, src: "{{ hardening_vpn_cidr }}" }
-  # Amorini binds 127.0.0.1:3000 and is reached only through Caddy on 443.
+  # Amorini's old port: the app runs in k3s since Phase 3.
   - { port: "3000", proto: tcp, src: "{{ hardening_lan_cidr }}" }
   - { port: "3000", proto: any, src: "{{ hardening_vpn_cidr }}" }
 

@@ -2,6 +2,11 @@
 #
 #   ansible-playbook decommission-phase3.yml --tags voice_translator -K -e decommission_confirm=yes
 #
+#   # Cutover: archive, check the archives, then remove. Run site.yml right after
+#   # `cutover-remove`, so Traefik takes 80/443 once Caddy is gone.
+#   ansible-playbook decommission-phase3.yml --tags cutover-backup -K
+#   ansible-playbook decommission-phase3.yml --tags cutover-remove -K -e decommission_confirm=yes
+#
 # Whatever is removed was archived first on the admin machine, in
 # decommission_local_dir (outside the repository: it holds personal data).
 
@@ -56,3 +61,220 @@
         path: "{{ item }}"
         state: absent
       loop: "{{ voice_translator_paths }}"
+
+- name: Archive what the cutover removes
+  hosts: homehub
+  become: true
+  gather_facts: false
+  tags: [cutover-backup]
+  vars:
+    decommission_stage_dir: /home/fra/decommission-2026-12-05
+    decommission_local_dir: "{{ lookup('env', 'HOME') }}/Backups/homehub-2026-12-05"
+    decommission_tar: [tar, --create, --gzip, --absolute-names, --ignore-failed-read]
+    # name, paths (archived with absolute names, so restore is `tar -C /`), exclude
+    decommission_archives:
+      # The SQLite database before the move to k3s, the code (on GitHub too) and its unit.
+      - name: amorini
+        paths: [/home/fra/amorini-data, /home/fra/amorini, /etc/systemd/system/amorini.service]
+        exclude: [/home/fra/amorini/node_modules, /home/fra/amorini/.next]
+      # CouchDB 3.4 under Docker: data, configuration, compose file, backup scripts.
+      - name: couchdb-docker
+        paths: [/home/fra/couchdb]
+      # Immich under Docker, never restarted: database dumps and thumbnails, no originals.
+      - name: immich-docker
+        paths: [/home/fra/server]
+      - name: docker
+        paths: [/home/fra/wg-easy, /var/snap/docker, /home/fra/snap/docker]
+      # Caddy: configuration and the certificate of its local CA (amorini.home.arpa).
+      - name: caddy
+        paths: [/etc/caddy, /home/fra/caddy-root.crt]
+      # A root cron job still dumps the RedM database, removed in Phase 1, every night.
+      - name: redm-leftovers
+        paths: [/home/fra/redm, /var/spool/cron/crontabs, /etc/crontab]
+  tasks:
+    - name: Create the staging directory
+      ansible.builtin.file:
+        path: "{{ decommission_stage_dir }}"
+        state: directory
+        owner: fra
+        group: fra
+        mode: "0700"
+
+    - name: Archive files and configuration
+      ansible.builtin.command:
+        argv: >-
+          {{ decommission_tar
+             + (item.exclude | default([]) | map('regex_replace', '^', '--exclude=') | list)
+             + ['--file', decommission_stage_dir ~ '/' ~ item.name ~ '.tar.gz']
+             + item.paths }}
+        creates: "{{ decommission_stage_dir }}/{{ item.name }}.tar.gz"
+      loop: "{{ decommission_archives }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Find the cron jobs that still mention RedM
+      ansible.builtin.command:
+        argv: [grep, -rn, -e, redm, -e, vorp, /var/spool/cron/crontabs, /etc/crontab, /etc/cron.d]
+      register: decommission_redm_cron
+      changed_when: false
+      failed_when: decommission_redm_cron.rc > 1
+      check_mode: false
+
+    - name: Show them (removed by cutover-remove)
+      ansible.builtin.debug:
+        var: decommission_redm_cron.stdout_lines
+
+    - name: Write checksums
+      ansible.builtin.shell:
+        cmd: sha256sum *.tar.gz > SHA256SUMS
+        chdir: "{{ decommission_stage_dir }}"
+      changed_when: true
+
+    - name: Hand the archives to fra for the copy
+      ansible.builtin.command:
+        argv: [chown, -R, "fra:fra", "{{ decommission_stage_dir }}"]
+      changed_when: true
+
+    - name: Create the local backup directory
+      ansible.builtin.file:
+        path: "{{ decommission_local_dir }}"
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+      become: false
+      vars:
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+
+    # rsync over the normal SSH login (no sudo): fetch would load each file in memory.
+    - name: Copy the archives to the admin machine
+      ansible.builtin.command:
+        argv:
+          - rsync
+          - --archive
+          - --partial
+          - "{{ hostvars[inventory_hostname].ansible_user }}@{{ hostvars[inventory_hostname].ansible_host }}:{{ decommission_stage_dir }}/"
+          - "{{ decommission_local_dir }}/"
+      delegate_to: localhost
+      become: false
+      vars:
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+      changed_when: true
+
+    - name: Verify the copies against the checksums
+      ansible.builtin.command:
+        cmd: shasum -a 256 -c SHA256SUMS
+        chdir: "{{ decommission_local_dir }}"
+      delegate_to: localhost
+      become: false
+      vars:
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+      changed_when: false
+
+- name: Remove Caddy, Docker and the pre-k3s copies of the apps
+  hosts: homehub
+  become: true
+  gather_facts: false
+  tags: [cutover-remove]
+  vars:
+    decommission_stage_dir: /home/fra/decommission-2026-12-05
+    decommission_local_dir: "{{ lookup('env', 'HOME') }}/Backups/homehub-2026-12-05"
+    decommission_paths:
+      - /etc/caddy
+      - /var/lib/caddy
+      - /home/fra/caddy-root.crt
+      - /home/fra/amorini
+      - /home/fra/amorini-data
+      - /etc/systemd/system/amorini.service
+      - /home/fra/server
+      - /home/fra/wg-easy
+      - /home/fra/snap/docker
+      - /home/fra/redm
+      # CouchDB under Docker. backup.sh and .env stay until Phase 5 (restic).
+      - /home/fra/couchdb/data
+      - /home/fra/couchdb/etc
+      - /home/fra/couchdb/docker-compose.yml
+      - /home/fra/couchdb/restore.sh
+      - /home/fra/couchdb/backup.sh.pre-k3s
+  tasks:
+    - name: Require explicit confirmation
+      ansible.builtin.assert:
+        that: decommission_confirm | default('') == 'yes'
+        fail_msg: "Destructive. Re-run with -e decommission_confirm=yes after checking the archives."
+        quiet: true
+
+    - name: Check that the verified archives are on the admin machine
+      ansible.builtin.command:
+        cmd: shasum -a 256 -c SHA256SUMS
+        chdir: "{{ decommission_local_dir }}"
+      delegate_to: localhost
+      become: false
+      vars:
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+      changed_when: false
+      check_mode: false
+
+    # Frees 80/443 for Traefik: run the k3s role right after this play.
+    - name: Stop and disable Caddy
+      ansible.builtin.systemd_service:
+        name: caddy
+        state: stopped
+        enabled: false
+      failed_when: false
+
+    - name: Purge Caddy
+      ansible.builtin.apt:
+        name: caddy
+        state: absent
+        purge: true
+        autoremove: true
+
+    # --purge skips the automatic snapshot: the data was archived above.
+    - name: Remove the Docker snap with its containers and images
+      ansible.builtin.command:
+        argv: [snap, remove, --purge, docker]
+        removes: /snap/docker
+
+    - name: Remove the RedM cron jobs
+      ansible.builtin.lineinfile:
+        path: "{{ item }}"
+        regexp: "redm|vorp"
+        state: absent
+      loop:
+        - /var/spool/cron/crontabs/root
+        - /etc/crontab
+
+    - name: Check that no cron job mentions RedM any more
+      ansible.builtin.command:
+        argv: [grep, -rqs, -e, redm, -e, vorp, /var/spool/cron/crontabs, /etc/crontab, /etc/cron.d]
+      register: decommission_redm_left
+      changed_when: false
+      failed_when: decommission_redm_left.rc != 1
+
+    - name: Remove files and directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop: "{{ decommission_paths }}"
+
+    - name: Reload systemd after removing units
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+
+    # The unit file went in Phase 1; only its failed state was left.
+    - name: Forget the failed RedM unit
+      ansible.builtin.command:
+        argv: [systemctl, reset-failed, redm.service]
+      register: decommission_reset_failed
+      changed_when: decommission_reset_failed.rc == 0
+      failed_when: false
+
+    - name: Point the CouchDB backup at port 443
+      ansible.builtin.replace:
+        path: /home/fra/couchdb/backup.sh
+        regexp: 'couchdb\.home\.francesconicotra\.com:8443'
+        replace: couchdb.home.francesconicotra.com
+
+    - name: Remove the server-side staging copy
+      ansible.builtin.file:
+        path: "{{ decommission_stage_dir }}"
+        state: absent

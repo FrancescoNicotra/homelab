@@ -10,9 +10,14 @@ k3s_service_cidr: 10.43.0.0/16
 # One directory for every PersistentVolume, so backups have a single source (Phase 5).
 k3s_storage_dir: /srv/k3s-data
 
-# Traefik runs on 8080/8443 until Phase 3, while Caddy still holds 80/443.
-k3s_traefik_http_port: 8080
-k3s_traefik_https_port: 8443
+# Traefik owns 80 and 443 since Phase 3 (Caddy removed). Port 80 only redirects to HTTPS.
+k3s_traefik_http_port: 80
+k3s_traefik_https_port: 443
+# Port used before Phase 3's cutover: its UFW rules are removed.
+k3s_traefik_legacy_https_port: 8443
+# Traefik v3 cuts a request body after 60 s by default: too short for large
+# Immich uploads over the VPN.
+k3s_traefik_read_timeout: 600s
 
 # kubelet reservations. system-reserved covers the host services kept outside
 # the cluster (WireGuard, Samba, dnsmasq, fail2ban).

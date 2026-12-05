@@ -10,5 +10,14 @@ spec:
     ports:
       web:
         exposedPort: {{ k3s_traefik_http_port }}
+        http:
+          redirections:
+            entryPoint:
+              to: websecure
+              scheme: https
+              permanent: true
       websecure:
         exposedPort: {{ k3s_traefik_https_port }}
+        transport:
+          respondingTimeouts:
+            readTimeout: {{ k3s_traefik_read_timeout }}

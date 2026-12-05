@@ -16,8 +16,9 @@ dnsmasq_local_domains:
 
 # `address=/name/ip` also matches every subdomain of name, so the internal
 # domain entry covers *.home.francesconicotra.com (Traefik, from Phase 2).
+# amorini.home.arpa (served by Caddy) was dropped in Phase 3: Amorini is at
+# amorini.home.francesconicotra.com.
 dnsmasq_addresses:
-  - { name: amorini.home.arpa, ip: "{{ homehub_lan_ip }}" }
   - { name: "{{ homehub_internal_domain }}", ip: "{{ homehub_lan_ip }}" }
 
 dnsmasq_config_file: /etc/dnsmasq.d/10-homehub.conf
