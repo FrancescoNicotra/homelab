@@ -9,6 +9,16 @@ kubeScheduler: {enabled: false}
 kubeControllerManager: {enabled: false}
 kubeProxy: {enabled: false}
 windowsMonitoring: {enabled: false}
+# k3s runs the API server in the same process as the kubelet: the kubelet's
+# /metrics already carries the API server's metrics. Neither is scraped for
+# them (~125k series, most of Prometheus' memory, no alert uses them).
+kubeApiServer: {enabled: false}
+kubelet:
+  serviceMonitor:
+    metricRelabelings:
+      - sourceLabels: [__name__]
+        regex: (apiserver|etcd|workqueue|rest_client|authentication|authorization|apiextensions|aggregator|watch_cache|flowcontrol|field_validation|kube_apiserver|kubernetes_feature|registered_metrics|cardinality_enforcement|storage_operation)_.+
+        action: drop
 
 # Recording rules feed the bundled dashboards and stay. The chart's alerts
 # (about 150) are off: every alert that reaches Telegram must come with a
@@ -18,6 +28,10 @@ defaultRules:
   rules:
     alertmanager: false
     configReloaders: false
+    # Built on the API server metrics, which are not scraped (see kubeApiServer).
+    kubeApiserverAvailability: false
+    kubeApiserverBurnrate: false
+    kubeApiserverHistogram: false
     etcd: false
     general: false
     kubeApiserverSlos: false
@@ -100,6 +114,16 @@ prometheus-node-exporter:
   extraArgs:
     - --collector.systemd
     - --collector.systemd.unit-include=(k3s|wg-quick@wg0|dnsmasq|smbd|ssh|fail2ban|cron|cpu-performance)\.service|duckdns\.timer
+  # containerd's default AppArmor profile forbids D-Bus, which the systemd
+  # collector needs. The container stays non-root, read-only, without
+  # capabilities.
+  containerSecurityContext:
+    readOnlyRootFilesystem: true
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+    appArmorProfile:
+      type: Unconfined
   extraHostVolumeMounts:
     - name: dbus
       hostPath: /run/dbus/system_bus_socket

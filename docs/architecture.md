@@ -136,3 +136,5 @@ components request ~0.8 GiB and are limited to ~3 GiB in total.
 | 2026-12-05 | Grafana: login through Authelia (OIDC, admins only), no PVC; dashboards and datasources as code | Forward-auth: Grafana would still show its own login. A PVC: nothing in Grafana's database is worth keeping |
 | 2026-12-05 | Alertmanager's configuration in a file where SOPS encrypts only the Telegram token and chat id | The whole configuration encrypted: unreadable routing in reviews |
 | 2026-12-05 | Backup SLO (last success < 26 h) moves to Phase 5 with the backup job | Define it now: the metric does not exist yet, so the alert would fire or stay silent forever |
+| 2026-12-05 | API server metrics not scraped, neither from the apiserver nor from the kubelet endpoint (k3s serves them there too) | Keep them: ~125k of 141k series, most of Prometheus' memory, and no alert or dashboard we use needs them |
+| 2026-12-05 | node-exporter runs without AppArmor confinement (still non-root, read-only, no capabilities) | containerd's default profile blocks D-Bus, so no host unit states; a root textfile job instead: more code, more privilege |

@@ -75,6 +75,13 @@ alloy:
           source_labels = ["__journal__systemd_unit"]
           target_label  = "unit"
         }
+        // One stream for all login sessions, not one per SSH session.
+        rule {
+          source_labels = ["__journal__systemd_unit"]
+          regex         = "session-[0-9]+\\.scope"
+          target_label  = "unit"
+          replacement   = "session.scope"
+        }
         rule {
           source_labels = ["__journal_priority_keyword"]
           target_label  = "level"
