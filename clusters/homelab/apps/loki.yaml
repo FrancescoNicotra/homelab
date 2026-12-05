@@ -1,0 +1,28 @@
+# Logs: Loki in monolithic mode, seven days on a local PVC. Queried from Grafana.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: loki
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://grafana-community.github.io/helm-charts
+      chart: loki
+      targetRevision: 21.6.6
+      helm:
+        releaseName: loki
+        valueFiles:
+          - $values/clusters/homelab/manifests/monitoring/values-loki.yaml
+    - repoURL: https://github.com/FrancescoNicotra/homelab.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

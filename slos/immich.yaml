@@ -1,0 +1,33 @@
+# Immich's SLO, the input of Sloth (https://sloth.dev). Generate the rules with
+#   scripts/slo-generate.sh
+# which writes clusters/homelab/manifests/monitoring/slo-rules.yaml.
+apiVersion: sloth.slok.dev/v1
+kind: PrometheusServiceLevel
+metadata:
+  name: immich
+  namespace: monitoring
+spec:
+  service: immich
+  labels:
+    owner: homelab
+  slos:
+    - name: requests-availability
+      objective: 99
+      description: Immich answers HTTP requests without a 5xx (measured at Traefik), 30 days.
+      sli:
+        events:
+          errorQuery: sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes",code=~"5.."}[{{.window}}]))
+          totalQuery: sum(rate(traefik_service_requests_total{service="immich-immich-server-http@kubernetes"}[{{.window}}]))
+      alerting:
+        name: ImmichErrorBudgetBurn
+        annotations:
+          summary: Immich is burning its error budget (5xx responses at Traefik).
+          runbook_url: https://github.com/FrancescoNicotra/homelab/blob/main/docs/runbooks/alerts.md#immicherrorbudgetburn
+        # Multi-window burn rate (Google SRE Workbook): page for fast burns,
+        # ticket for slow ones. Both go to Telegram; severity tells them apart.
+        pageAlert:
+          labels:
+            severity: critical
+        ticketAlert:
+          labels:
+            severity: warning

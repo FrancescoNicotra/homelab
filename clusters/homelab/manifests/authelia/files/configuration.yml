@@ -135,3 +135,19 @@ identity_providers:
         grant_types: [authorization_code]
         token_endpoint_auth_method: client_secret_post
         userinfo_signed_response_alg: none
+      - client_id: grafana
+        client_name: Grafana
+        # argon2id digest; Grafana holds the clear value (monitoring/grafana-oidc.sops.yaml).
+        client_secret: '{{ secret "/secrets/oidc_grafana_client_secret_digest" }}'
+        public: false
+        authorization_policy: admins
+        consent_mode: implicit
+        require_pkce: true
+        pkce_challenge_method: S256
+        redirect_uris:
+          - https://grafana.home.francesconicotra.com/login/generic_oauth
+        scopes: [openid, profile, email, groups]
+        response_types: [code]
+        grant_types: [authorization_code]
+        token_endpoint_auth_method: client_secret_basic
+        userinfo_signed_response_alg: none

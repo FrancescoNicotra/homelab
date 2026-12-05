@@ -11,6 +11,7 @@ cd "$(dirname "$0")/.."
 authelia=clusters/homelab/manifests/authelia/secrets.sops.yaml
 argocd=clusters/homelab/manifests/cluster-config/argocd-oidc.sops.yaml
 immich=clusters/homelab/manifests/immich/files/immich-config.sops.yaml
+grafana=clusters/homelab/manifests/monitoring/grafana-oidc.sops.yaml
 : "${SOPS_AGE_KEY_FILE:=$HOME/.config/sops/age/keys.txt}"
 export SOPS_AGE_KEY_FILE
 
@@ -73,3 +74,14 @@ else
   echo "immich client secret: already set, kept"
 fi
 unset immich_value
+
+# Grafana: the clear value in a Kubernetes Secret, mounted as a file.
+if missing "$grafana" client_secret || missing "$authelia" oidc_grafana_client_secret_digest; then
+  client_secret=$(openssl rand -hex 32)
+  printf '%s' "$client_secret" | store "$grafana" client_secret
+  printf '%s' "$client_secret" | digest | store "$authelia" oidc_grafana_client_secret_digest
+  unset client_secret
+  echo "grafana client secret: generated"
+else
+  echo "grafana client secret: already set, kept"
+fi

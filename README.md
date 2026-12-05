@@ -4,7 +4,7 @@ A self-hosted Ubuntu home server rebuilt as code: Ansible configures the host, k
 
 [![lint](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml/badge.svg)](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml)
 
-> **Status:** Phase 3 done on 2026-12-05: Immich, Amorini and CouchDB run in k3s behind Authelia (SSO, 2FA; [runbook](docs/runbooks/authelia.md)), Traefik serves every app on 443 with a Let's Encrypt wildcard certificate, and Docker and Caddy are gone: `scripts/drift-check.sh` finds nothing running on the server that this repository does not define ([CouchDB](docs/runbooks/couchdb.md), [Amorini](docs/runbooks/amorini.md), [Immich](docs/runbooks/immich.md)). Phase 2 (2026-12-04): k3s installed by Ansible, ArgoCD manages itself and every app from `clusters/homelab` ([runbook](docs/runbooks/k3s-argocd.md)). Next: Phase 4, observability. See the [roadmap](#roadmap).
+> **Status:** Phase 3 done on 2026-12-05: Immich, Amorini and CouchDB run in k3s behind Authelia (SSO, 2FA; [runbook](docs/runbooks/authelia.md)), Traefik serves every app on 443 with a Let's Encrypt wildcard certificate, and Docker and Caddy are gone: `scripts/drift-check.sh` finds nothing running on the server that this repository does not define ([CouchDB](docs/runbooks/couchdb.md), [Amorini](docs/runbooks/amorini.md), [Immich](docs/runbooks/immich.md)). Phase 2 (2026-12-04): k3s installed by Ansible, ArgoCD manages itself and every app from `clusters/homelab` ([runbook](docs/runbooks/k3s-argocd.md)). In progress: Phase 4, observability ([runbook](docs/runbooks/monitoring.md)). See the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -56,7 +56,7 @@ scripts/            local validation (same checks as CI)
 
 ## Working on it
 
-Requirements on the admin machine: `ansible`, `ansible-lint`, `yamllint`, `kubeconform`, `helm`, `sops`, `age`, `gitleaks`, `pre-commit`.
+Requirements on the admin machine: `ansible`, `ansible-lint`, `yamllint`, `kubeconform`, `helm`, `sops`, `age`, `gitleaks`, `pre-commit`, `sloth`.
 
 ```bash
 export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"   # private key, never in the repo

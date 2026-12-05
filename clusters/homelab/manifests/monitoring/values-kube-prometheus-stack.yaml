@@ -1,0 +1,203 @@
+# Values for the kube-prometheus-stack chart, used by
+# clusters/homelab/apps/monitoring.yaml. Sized for one node with 5.7 GiB of RAM:
+# 60 s scrapes, 7 days of metrics, no high availability.
+
+# k3s runs the scheduler, controller manager, proxy and its datastore inside the
+# k3s process: there are no separate endpoints to scrape.
+kubeEtcd: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeControllerManager: {enabled: false}
+kubeProxy: {enabled: false}
+windowsMonitoring: {enabled: false}
+
+# Recording rules feed the bundled dashboards and stay. The chart's alerts
+# (about 150) are off: every alert that reaches Telegram must come with a
+# runbook, so the alerts live in homelab-alerts.yaml and slo-rules.yaml.
+defaultRules:
+  create: true
+  rules:
+    alertmanager: false
+    configReloaders: false
+    etcd: false
+    general: false
+    kubeApiserverSlos: false
+    kubeControllerManager: false
+    kubeProxy: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeStateMetrics: false
+    kubernetesApps: false
+    kubernetesResources: false
+    kubernetesStorage: false
+    kubernetesSystem: false
+    network: false
+    nodeExporterAlerting: false
+    prometheus: false
+    prometheusOperator: false
+    windows: false
+
+prometheusOperator:
+  resources:
+    requests: {cpu: 20m, memory: 48Mi}
+    limits: {memory: 192Mi}
+  prometheusConfigReloader:
+    resources:
+      requests: {cpu: 5m, memory: 16Mi}
+      limits: {memory: 64Mi}
+
+prometheus:
+  prometheusSpec:
+    scrapeInterval: 60s
+    evaluationInterval: 60s
+    retention: 7d
+    retentionSize: 4GB
+    # Pick up every ServiceMonitor, PodMonitor and PrometheusRule in the
+    # cluster, not only the ones labelled for this Helm release.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    resources:
+      requests: {cpu: 100m, memory: 384Mi}
+      limits: {memory: 1Gi}
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: local-path
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: 5Gi
+
+alertmanager:
+  alertmanagerSpec:
+    # The configuration (Telegram bot token and chat id inside) comes from the
+    # SOPS-encrypted Secret alertmanager-homelab, built by KSOPS in
+    # clusters/homelab/manifests/monitoring.
+    useExistingSecret: true
+    configSecret: alertmanager-homelab
+    retention: 120h
+    resources:
+      requests: {cpu: 5m, memory: 32Mi}
+      limits: {memory: 128Mi}
+    storage:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: local-path
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: 256Mi
+
+kube-state-metrics:
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {memory: 128Mi}
+
+prometheus-node-exporter:
+  # State of the host services kept outside the cluster: a unit that stops
+  # raises HostUnitDown. Read over D-Bus, hence the socket mount.
+  extraArgs:
+    - --collector.systemd
+    - --collector.systemd.unit-include=(k3s|wg-quick@wg0|dnsmasq|smbd|ssh|fail2ban|cron|cpu-performance)\.service|duckdns\.timer
+  extraHostVolumeMounts:
+    - name: dbus
+      hostPath: /run/dbus/system_bus_socket
+      type: Socket
+      mountPath: /var/run/dbus/system_bus_socket
+      readOnly: true
+  resources:
+    requests: {cpu: 10m, memory: 24Mi}
+    limits: {memory: 64Mi}
+
+grafana:
+  # Dashboards and datasources come from ConfigMaps (dashboards as code): no
+  # database worth keeping, so no PVC. Users are recreated at each login.
+  persistence:
+    enabled: false
+  # The chart's test pod: not useful under ArgoCD.
+  testFramework:
+    enabled: false
+  defaultDashboardsTimezone: browser
+  # From SOPS: the chart would otherwise generate a new random password at every
+  # render, and ArgoCD would keep changing it.
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  resources:
+    requests: {cpu: 20m, memory: 128Mi}
+    limits: {memory: 384Mi}
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      searchNamespace: ALL
+      folderAnnotation: grafana_folder
+      provider:
+        foldersFromFilesStructure: true
+    datasources:
+      enabled: true
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      uid: loki
+      url: http://loki.monitoring.svc:3100
+      access: proxy
+      jsonData:
+        maxLines: 1000
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    annotations:
+      traefik.ingress.kubernetes.io/router.entrypoints: websecure
+      traefik.ingress.kubernetes.io/router.tls: "true"
+    hosts:
+      - grafana.home.francesconicotra.com
+    # No secretName: Traefik serves the wildcard certificate from its default TLS store.
+    tls:
+      - hosts:
+          - grafana.home.francesconicotra.com
+  # Client secret for the login through Authelia, from the SOPS-encrypted
+  # Secret grafana-oidc (key client_secret).
+  extraSecretMounts:
+    - name: oidc
+      secretName: grafana-oidc
+      mountPath: /etc/secrets/oidc
+      readOnly: true
+  grafana.ini:
+    server:
+      root_url: https://grafana.home.francesconicotra.com
+    analytics:
+      reporting_enabled: false
+      check_for_updates: false
+      check_for_plugin_updates: false
+    users:
+      allow_sign_up: false
+    # Login only through Authelia (password + second factor). The local admin
+    # still exists (Secret grafana-admin): break glass only.
+    auth:
+      disable_login_form: true
+      oauth_auto_login: true
+    auth.basic:
+      enabled: false
+    auth.generic_oauth:
+      enabled: true
+      name: Authelia
+      client_id: grafana
+      client_secret: $__file{/etc/secrets/oidc/client_secret}
+      scopes: openid profile email groups
+      auth_url: https://auth.home.francesconicotra.com/api/oidc/authorization
+      token_url: https://auth.home.francesconicotra.com/api/oidc/token
+      api_url: https://auth.home.francesconicotra.com/api/oidc/userinfo
+      auth_style: InHeader
+      use_pkce: true
+      login_attribute_path: preferred_username
+      name_attribute_path: name
+      email_attribute_path: email
+      groups_attribute_path: groups
+      # Authelia lets only the admins group in; anyone else gets no role.
+      role_attribute_path: contains(groups[*], 'admins') && 'Admin' || ''
+      role_attribute_strict: true
+      allow_assign_grafana_admin: false
+      auto_login: true

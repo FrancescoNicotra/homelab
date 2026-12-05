@@ -1,0 +1,32 @@
+# Metrics and alerts: Prometheus, Alertmanager (to Telegram), Grafana
+# (https://grafana.home.francesconicotra.com, login through Authelia),
+# kube-state-metrics and node-exporter.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: 94.5.0
+      helm:
+        releaseName: kube-prometheus-stack
+        valueFiles:
+          - $values/clusters/homelab/manifests/monitoring/values-kube-prometheus-stack.yaml
+    - repoURL: https://github.com/FrancescoNicotra/homelab.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      # The CRDs are larger than client-side apply allows.
+      - ServerSideApply=true

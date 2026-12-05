@@ -88,6 +88,11 @@ Defence is layered, so a mistake in one layer does not expose the data.
 
 kubelet runs with `system-reserved`, `kube-reserved` and eviction thresholds, so memory pressure evicts low-priority pods instead of freezing the node.
 
+Measured on 2026-12-05, two minutes after a reboot, before Phase 4: 3.6 GiB used, 2.1 GiB
+available, no swap. Largest processes: k3s server 1.2 GiB, Immich server 0.9 GiB (`kubectl top`),
+ArgoCD controller 0.2 GiB. Pod memory requests: 2.0 of 4.0 GiB allocatable. Phase 4's
+components request ~0.8 GiB and are limited to ~3 GiB in total.
+
 ## Decisions log
 
 | Date | Decision | Alternatives considered |
@@ -124,3 +129,10 @@ kubelet runs with `system-reserved`, `kube-reserved` and eviction thresholds, so
 | 2026-12-05 | Traefik on 80/443 after Caddy is removed; port 80 only redirects to HTTPS; 600 s read timeout on 443 | Keep 8443: every URL carries a port. Default 60 s timeout: large Immich uploads over the VPN fail |
 | 2026-12-05 | CPU governor set through sysfs by a unit in `roles/common` | The hand-made `cpupower` unit: breaks when the linux-tools package of a new kernel is missing |
 | 2026-12-05 | `scripts/drift-check.sh` compares sockets, running services, failed units and cron with an allowlist in the script, Ubuntu's own services included and labelled | Compare with a fresh Ubuntu image: needs a second machine and still flags the same base services |
+| 2026-12-05 | Grafana Alloy ships the logs (pod files and the host journal), not Promtail (deviation from the plan) | Promtail: end of life since March 2026 |
+| 2026-12-05 | Loki and Grafana charts from `grafana-community` | `grafana/loki` and `grafana/grafana`: no longer updated there |
+| 2026-12-05 | kube-prometheus-stack's default alerts off, recording rules kept; ten alerts of our own, each with a runbook | The ~150 default alerts: most have no action on one node, and the plan wants a runbook for each |
+| 2026-12-05 | SLO rules generated with the Sloth CLI and committed; `validate.sh` checks they are current | Sloth's controller: one more pod for rules that change a few times a year |
+| 2026-12-05 | Grafana: login through Authelia (OIDC, admins only), no PVC; dashboards and datasources as code | Forward-auth: Grafana would still show its own login. A PVC: nothing in Grafana's database is worth keeping |
+| 2026-12-05 | Alertmanager's configuration in a file where SOPS encrypts only the Telegram token and chat id | The whole configuration encrypted: unreadable routing in reviews |
+| 2026-12-05 | Backup SLO (last success < 26 h) moves to Phase 5 with the backup job | Define it now: the metric does not exist yet, so the alert would fire or stay silent forever |

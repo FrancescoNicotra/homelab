@@ -33,6 +33,13 @@ else
   echo "no manifests yet"
 fi
 
+echo "==> SLO rules match slos/ (Sloth)"
+if command -v sloth >/dev/null; then
+  scripts/slo-generate.sh --check
+else
+  echo "sloth not installed: skipped"
+fi
+
 echo "==> SOPS files are encrypted"
 sops_files=$(git ls-files --cached --others --exclude-standard -- '*.sops.yml' '*.sops.yaml' ':!:.sops.yaml')
 if [ -n "$sops_files" ]; then

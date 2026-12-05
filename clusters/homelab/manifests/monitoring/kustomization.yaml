@@ -1,0 +1,25 @@
+# Monitoring resources reconciled by clusters/homelab/apps/monitoring-config.yaml.
+# The Helm values (values-*.yaml) in this directory are read by the chart
+# Applications (monitoring, loki, alloy), not by this kustomization.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+resources:
+  - homelab-alerts.yaml
+  - slo-rules.yaml
+  - podmonitors.yaml
+generators:
+  - secret-generator.yaml
+configMapGenerator:
+  # Dashboards as code: Grafana's sidecar loads every ConfigMap labelled
+  # grafana_dashboard, into the folder named by grafana_folder.
+  - name: dashboard-homelab
+    files:
+      - dashboards/homelab-slo.json
+      - dashboards/homelab-host.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: Homelab

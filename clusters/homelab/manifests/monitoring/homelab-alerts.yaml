@@ -1,0 +1,99 @@
+# The alerts that reach Telegram, besides the SLO burn-rate alerts (slo-rules.yaml).
+# Each one has an action to take, written in docs/runbooks/alerts.md: an alert
+# with nothing to do gets deleted, not silenced.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: homelab-alerts
+  namespace: monitoring
+spec:
+  groups:
+    - name: homelab.host
+      rules:
+        - alert: HostUnitDown
+          expr: node_systemd_unit_state{state="active"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Host unit {{ $labels.name }} is not active."
+            description: "systemd reports {{ $labels.name }} inactive or failed for 5 minutes."
+            runbook_url: https://github.com/FrancescoNicotra/homelab/blob/main/docs/runbooks/alerts.md#hostunitdown
+        - alert: HostMemoryLow
+          expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Less than 10% of the host memory is available."
+            description: "{{ $value | humanizePercentage }} available for 15 minutes."
+            runbook_url: https://github.com/FrancescoNicotra/homelab/blob/main/docs/runbooks/alerts.md#hostmemorylow
+        - alert: HostOomKill
+          expr: increase(node_vmstat_oom_kill[15m]) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "The kernel killed a process for lack of memory."
+            runbook_url: https://github.com/FrancescoNicotra/homelab/blob/main/docs/runbooks/alerts.md#hostoomkill
+        - alert: HostDiskFilling
+          expr: node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} < 0.15
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "The root filesystem has less than 15% free."
+            description: "{{ $value | humanizePercentage }} free."
+            runbook_url: https://github.com/FrancescoNicotra/homelab/blob/main/docs/runbooks/alerts.md#hostdiskfilling
+
+    - name: homelab.kubernetes
+      rules:
+        - alert: KubePodCrashLooping
+          expr: increase(kube_pod_container_status_restarts_total[30m]) > 3
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }}) keeps restarting."
+            runbook_url: https://github.com/FrancescoNicotra/homelab/blob/main/docs/runbooks/alerts.md#kubepodcrashlooping
+        - alert: KubePodNotRunning
+          expr: sum by (namespace, pod) (kube_pod_status_phase{phase=~"Pending|Unknown|Failed"}) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} has not been running for 15 minutes."
+            runbook_url: https://github.com/FrancescoNicotra/homelab/blob/main/docs/runbooks/alerts.md#kubepodnotrunning
+        - alert: ArgoAppNotHealthy
+          expr: argocd_app_info{health_status!="Healthy"} == 1 or argocd_app_info{sync_status!="Synced"} == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "ArgoCD app {{ $labels.name }} is {{ $labels.sync_status }}/{{ $labels.health_status }}."
+            runbook_url: https://github.com/FrancescoNicotra/homelab/blob/main/docs/runbooks/alerts.md#argoappnothealthy
+        - alert: CertificateNotRenewing
+          expr: certmanager_certificate_expiration_timestamp_seconds - time() < 14 * 86400
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} expires in less than 14 days."
+            description: "cert-manager renews 30 days before expiry: renewal has been failing for two weeks."
+            runbook_url: https://github.com/FrancescoNicotra/homelab/blob/main/docs/runbooks/alerts.md#certificatenotrenewing
+
+    - name: homelab.monitoring
+      rules:
+        - alert: TargetDown
+          expr: up == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Prometheus cannot scrape {{ $labels.job }} ({{ $labels.instance }})."
+            runbook_url: https://github.com/FrancescoNicotra/homelab/blob/main/docs/runbooks/alerts.md#targetdown
+        - alert: PrometheusRuleFailures
+          expr: increase(prometheus_rule_evaluation_failures_total[15m]) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "Prometheus fails to evaluate rules in {{ $labels.rule_group }}: alerts may stay silent."
+            runbook_url: https://github.com/FrancescoNicotra/homelab/blob/main/docs/runbooks/alerts.md#prometheusrulefailures
