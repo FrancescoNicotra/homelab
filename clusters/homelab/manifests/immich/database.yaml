@@ -1,0 +1,57 @@
+# PostgreSQL for Immich, run by the CloudNativePG operator (apps/cloudnative-pg.yaml),
+# as in immich-charts' own example (local/cloudnative-pg.yaml). VectorChord comes
+# from an extension image mounted into the standard PostgreSQL image. Immich v3.4
+# accepts PostgreSQL >= 14 < 20, VectorChord >= 0.3 < 2.0, pgvector >= 0.7 < 0.9.
+# The operator writes the credentials to the Secret immich-database-app (key uri).
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: immich-database
+  annotations:
+    # The CRDs come from another Application: do not fail the dry run before they exist.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.6-standard-trixie
+  postgresql:
+    shared_preload_libraries:
+      - vchord.so
+    parameters:
+      shared_buffers: 128MB
+      max_connections: "50"
+    extensions:
+      - name: vchord
+        image:
+          reference: ghcr.io/tensorchord/vchord-scratch:pg18-v1.1.1
+        dynamic_library_path:
+          - /usr/lib/postgresql/18/lib
+        extension_control_path:
+          - /usr/share/postgresql/18/
+  storage:
+    storageClass: local-path
+    size: 5Gi
+  resources:
+    requests: {cpu: 50m, memory: 192Mi}
+    limits: {memory: 768Mi}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: immich-database
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  # "app" (database and owner) is what the operator creates at bootstrap.
+  name: app
+  owner: app
+  cluster:
+    name: immich-database
+  extensions:
+    - name: vector
+      ensure: present
+    - name: vchord
+      ensure: present
+    - name: cube
+      ensure: present
+    - name: earthdistance
+      ensure: present

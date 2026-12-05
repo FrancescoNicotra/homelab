@@ -1,0 +1,26 @@
+# local-path keeps both under /srv/k3s-data on the host (172 GB free). local-path
+# does not enforce the size; it is a statement of intent.
+# Photos and videos: originals, thumbnails, encoded videos. Phase 5 backs it up.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: immich-library
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 200Gi
+---
+# Machine-learning models (CLIP, face recognition): downloaded once, kept across
+# restarts. Not backed up: they download again.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: immich-ml-cache
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 10Gi

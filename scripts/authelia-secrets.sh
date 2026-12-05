@@ -10,6 +10,7 @@ cd "$(dirname "$0")/.."
 
 authelia=clusters/homelab/manifests/authelia/secrets.sops.yaml
 argocd=clusters/homelab/manifests/cluster-config/argocd-oidc.sops.yaml
+immich=clusters/homelab/manifests/immich/files/immich-config.sops.yaml
 : "${SOPS_AGE_KEY_FILE:=$HOME/.config/sops/age/keys.txt}"
 export SOPS_AGE_KEY_FILE
 
@@ -43,16 +44,32 @@ else
   echo "oidc_jwk_rs256.pem: already set, kept"
 fi
 
-# ArgoCD's OIDC client secret: the clear value for ArgoCD, its argon2id digest
-# for Authelia. Generated together, so they always match.
+# OIDC client secrets: the clear value for the app, its argon2id digest for
+# Authelia. Generated together, so they always match.
+digest() {
+  argon2 "$(openssl rand -hex 16)" -id -t 3 -m 16 -p 4 -l 32 -e | tr -d '\n'
+}
+
+# ArgoCD: the clear value in a Kubernetes Secret.
 if missing "$argocd" client_secret || missing "$authelia" oidc_argocd_client_secret_digest; then
   client_secret=$(openssl rand -hex 32)
   printf '%s' "$client_secret" | store "$argocd" client_secret
-  printf '%s' "$client_secret" \
-    | argon2 "$(openssl rand -hex 16)" -id -t 3 -m 16 -p 4 -l 32 -e | tr -d '\n' \
-    | store "$authelia" oidc_argocd_client_secret_digest
+  printf '%s' "$client_secret" | digest | store "$authelia" oidc_argocd_client_secret_digest
   unset client_secret
   echo "argocd client secret: generated"
 else
   echo "argocd client secret: already set, kept"
 fi
+
+# Immich: the clear value in its settings file (oauth.clientSecret).
+immich_value=$(sops -d --extract '["oauth"]["clientSecret"]' "$immich" 2>/dev/null || true)
+if [ -z "$immich_value" ] || [ "$immich_value" = "REPLACE_ME" ] || missing "$authelia" oidc_immich_client_secret_digest; then
+  client_secret=$(openssl rand -hex 32)
+  printf '%s' "$client_secret" | jq -Rs . | sops set --value-stdin "$immich" '["oauth"]["clientSecret"]'
+  printf '%s' "$client_secret" | digest | store "$authelia" oidc_immich_client_secret_digest
+  unset client_secret
+  echo "immich client secret: generated"
+else
+  echo "immich client secret: already set, kept"
+fi
+unset immich_value

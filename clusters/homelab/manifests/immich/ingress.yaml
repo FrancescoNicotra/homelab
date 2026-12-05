@@ -1,0 +1,27 @@
+# No Authelia middleware: the mobile app and API keys call the API directly and
+# cannot follow a login page. Immich has its own login, which hands over to
+# Authelia through OpenID Connect (files/immich-config.sops.yaml).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: immich
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: traefik
+  # No secretName: Traefik serves the wildcard certificate from its default TLS store.
+  tls:
+    - hosts:
+        - immich.home.francesconicotra.com
+  rules:
+    - host: immich.home.francesconicotra.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: immich-server
+                port:
+                  name: http

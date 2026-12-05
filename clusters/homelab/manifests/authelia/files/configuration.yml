@@ -77,8 +77,8 @@ notifier:
   filesystem:
     filename: /data/notification.txt
 
-# OpenID Connect provider: apps with their own login (ArgoCD, later Grafana and
-# Immich) delegate it to Authelia, second factor included.
+# OpenID Connect provider: apps with their own login (ArgoCD, Immich, later
+# Grafana) delegate it to Authelia, second factor included.
 identity_providers:
   oidc:
     jwks:
@@ -92,6 +92,11 @@ identity_providers:
         default_policy: deny
         rules:
           - subject: group:admins
+            policy: two_factor
+      family:
+        default_policy: deny
+        rules:
+          - subject: [group:admins, group:family]
             policy: two_factor
     # ArgoCD reads the groups from the ID token, not from the userinfo endpoint.
     claims_policies:
@@ -111,4 +116,23 @@ identity_providers:
         scopes: [openid, profile, email, groups]
         response_types: [code]
         grant_types: [authorization_code]
+        userinfo_signed_response_alg: none
+      - client_id: immich
+        client_name: Immich
+        # argon2id digest; Immich holds the clear value (immich/files/immich-config.sops.yaml).
+        client_secret: '{{ secret "/secrets/oidc_immich_client_secret_digest" }}'
+        public: false
+        authorization_policy: family
+        consent_mode: implicit
+        require_pkce: true
+        pkce_challenge_method: S256
+        redirect_uris:
+          - https://immich.home.francesconicotra.com:8443/auth/login
+          - https://immich.home.francesconicotra.com:8443/user-settings
+          # The mobile app.
+          - app.immich:///oauth-callback
+        scopes: [openid, profile, email]
+        response_types: [code]
+        grant_types: [authorization_code]
+        token_endpoint_auth_method: client_secret_post
         userinfo_signed_response_alg: none
