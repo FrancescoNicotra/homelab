@@ -1,0 +1,19 @@
+# Amorini: https://amorini.home.francesconicotra.com:8443
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: amorini
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/FrancescoNicotra/homelab.git
+    targetRevision: main
+    path: clusters/homelab/manifests/amorini
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: amorini
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
