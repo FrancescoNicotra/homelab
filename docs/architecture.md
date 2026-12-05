@@ -16,7 +16,6 @@ flowchart LR
       wg[WireGuard<br/>:51820/udp]
       dns[dnsmasq<br/>split-DNS]
       smb[Samba<br/>/srv/video]
-      voice[voice_translator<br/>systemd :8000]
       subgraph k3s[k3s single node · managed by ArgoCD]
         argo[ArgoCD]
         traefik[Traefik<br/>:80 / :443]
@@ -32,7 +31,6 @@ flowchart LR
 
   phone -- VPN --> wg --> traefik
   traefik --> immich & amorini & couch & obs
-  traefik -. EndpointSlice .-> voice
   argo -- pull every 3 min --> gh
   cm -- DNS-01 TXT --> cf
   cm --> le
@@ -43,7 +41,6 @@ flowchart LR
 | Layer | Runs | Reason |
 | --- | --- | --- |
 | Host (Ansible) | WireGuard, dnsmasq, Samba, fail2ban, UFW, DuckDNS | These are what you use to **repair** the cluster. If the VPN lived inside k3s, a broken cluster would lock you out. |
-| Host (Ansible) | voice_translator | Whisper + XTTS spike to several GB of RAM on a CPU-only box. Inside k3s it would push the node into memory pressure and get Prometheus or Immich evicted. It is still exposed and monitored through the cluster. |
 | k3s (ArgoCD) | Immich, Amorini, CouchDB, observability, backups | Stateless or volume-backed web apps: the use case Kubernetes is good at. Declarative, self-healing, and the same API as production clusters. |
 
 ## GitOps in pull mode
@@ -70,7 +67,7 @@ Defence is layered, so a mistake in one layer does not expose the data.
 | VPN | One WireGuard peer per device; keys in SOPS. A lost phone is revoked by deleting its peer and re-running the playbook. | Phase 1 (`wireguard` role) |
 | Home LAN | Treated as **trusted** (decision 2026-12-03): devices on the home network reach SSH (key only), Samba (password, `valid users`) and the web apps, which still require a login. | In place |
 | Host firewall | UFW default deny; every open port is listed with a reason in `roles/hardening`. Docker-published ports bypass UFW: CouchDB's 5984 was the last one, closed on 2026-12-04 when CouchDB moved into k3s. Ports published by k3s (Traefik) are DNAT-ed to pods and bypass UFW the same way: only Traefik publishes ports, and the router keeps them off the internet. | Done |
-| Identity | **Authelia** in front of every web app: two users, passkey or TOTP second factor. Immich, Grafana and ArgoCD log in through OIDC; apps without their own login (voice_translator, Prometheus) sit behind forward-auth. Admin tools allowed only to the `admins` group. | Phase 2 |
+| Identity | **Authelia** in front of every web app: two users, passkey or TOTP second factor. Immich, Grafana and ArgoCD log in through OIDC; apps without their own login (Prometheus) sit behind forward-auth. Admin tools allowed only to the `admins` group. | Phase 2 |
 | Admin access | SSH key only, no root login, `MaxAuthTries 3`, fail2ban; `sudo` needs a password. The partner gets app accounts, never a shell. | Done (Phase 1) |
 | Transport | HTTPS everywhere (Let's Encrypt via DNS-01), WireGuard on the wire. | Phase 2 |
 | Data at rest | App data on a LUKS volume unlocked at boot by the TPM2 chip: protects a disk removed from the machine, not the whole machine stolen. Backups encrypted by restic. | Phase 3 (volume), Phase 5 (backups) |
@@ -88,9 +85,8 @@ Defence is layered, so a mistake in one layer does not expose the data.
 | Prometheus (7d retention) + Grafana + Alertmanager + Loki + Alloy | ~1.1 GB |
 | Amorini + CouchDB | ~0.3 GB |
 | **Total (steady state)** | **~4.1–4.6 GB of 5.7 GB** |
-| voice_translator (host, outside the budget) | 0.4 GB idle, several GB while running a job |
 
-kubelet runs with `system-reserved`, `kube-reserved` and eviction thresholds, so a voice_translator spike evicts low-priority pods instead of freezing the node.
+kubelet runs with `system-reserved`, `kube-reserved` and eviction thresholds, so memory pressure evicts low-priority pods instead of freezing the node.
 
 ## Decisions log
 
@@ -121,3 +117,4 @@ kubelet runs with `system-reserved`, `kube-reserved` and eviction thresholds, so
 | 2026-12-04 | Amorini image private on GHCR, pulled with a read-only classic token in SOPS; new versions deployed by bumping the tag in git | Public image: exposes the app's code. ArgoCD Image Updater: one more component for a rarely updated app |
 | 2026-12-04 | Amorini image for linux/amd64 only (deviation from the plan's multi-arch) | amd64 + arm64: Next.js bundles only the build platform's native binaries, so arm64 needs an emulated build and doubles the 500 MB of free storage. Revisit for the Phase 6 drill on the Mac |
 | 2026-12-04 | Amorini's database migrations applied by the app at start (`instrumentation.ts`) | A manual `drizzle-kit migrate` after each deploy: drizzle-kit is not in the image, and a forgotten step breaks the app |
+| 2026-12-05 | voice_translator retired at the owner's request; code archived on the admin machine | Keep it on the host behind Traefik, as planned: RAM and attack surface for an unused app |

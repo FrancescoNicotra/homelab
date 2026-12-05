@@ -20,7 +20,5 @@
       tags: [samba]
     - role: duckdns
       tags: [duckdns]
-    - role: voice_translator
-      tags: [voice_translator]
     - role: k3s
       tags: [k3s]

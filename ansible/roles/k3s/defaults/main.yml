@@ -15,8 +15,7 @@ k3s_traefik_http_port: 8080
 k3s_traefik_https_port: 8443
 
 # kubelet reservations. system-reserved covers the host services kept outside
-# the cluster (WireGuard, Samba, dnsmasq, voice_translator at rest);
-# voice_translator spikes are capped by its own MemoryMax.
+# the cluster (WireGuard, Samba, dnsmasq, fail2ban).
 k3s_kubelet_args:
   - system-reserved=cpu=500m,memory=1Gi
   - kube-reserved=cpu=250m,memory=512Mi

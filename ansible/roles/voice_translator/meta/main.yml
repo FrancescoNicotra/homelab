@@ -1,9 +1,0 @@
-galaxy_info:
-  author: Francesco Nicotra
-  description: voice_translator systemd service, virtualenv and configuration (code lives on the host)
-  license: MIT
-  min_ansible_version: "2.17"
-  platforms:
-    - name: Ubuntu
-      versions: [noble]
-dependencies: []

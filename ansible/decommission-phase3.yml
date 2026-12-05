@@ -1,0 +1,58 @@
+# One-off removals of Phase 3, run one tag at a time with explicit confirmation:
+#
+#   ansible-playbook decommission-phase3.yml --tags voice_translator -K -e decommission_confirm=yes
+#
+# Whatever is removed was archived first on the admin machine, in
+# decommission_local_dir (outside the repository: it holds personal data).
+
+- name: Remove voice_translator (retired 2026-12-05)
+  hosts: homehub
+  become: true
+  gather_facts: false
+  tags: [voice_translator]
+  vars:
+    decommission_local_dir: "{{ lookup('env', 'HOME') }}/Backups/homehub-2026-12-05"
+    voice_translator_service: voice-service
+    voice_translator_paths:
+      - /home/fra/voice_translator
+      # Whisper model downloaded by the app (faster-whisper-small).
+      - /home/fra/.cache/huggingface
+  tasks:
+    - name: Require explicit confirmation
+      ansible.builtin.assert:
+        that: decommission_confirm | default('no') == 'yes'
+        fail_msg: Run with -e decommission_confirm=yes once the archive is checked.
+
+    - name: Check that the archive is on the admin machine
+      ansible.builtin.stat:
+        path: "{{ decommission_local_dir }}/voice_translator.tar.gz"
+      delegate_to: localhost
+      become: false
+      register: voice_translator_archive
+
+    - name: Stop if the archive is missing or empty
+      ansible.builtin.assert:
+        that: voice_translator_archive.stat.exists and voice_translator_archive.stat.size > 0
+        fail_msg: "{{ decommission_local_dir }}/voice_translator.tar.gz is missing: archive the code first."
+
+    - name: Stop and disable the service
+      ansible.builtin.systemd_service:
+        name: "{{ voice_translator_service }}"
+        state: stopped
+        enabled: false
+      failed_when: false
+
+    - name: Remove the unit file
+      ansible.builtin.file:
+        path: /etc/systemd/system/{{ voice_translator_service }}.service
+        state: absent
+
+    - name: Reload systemd
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+
+    - name: Remove the code, virtualenv, data and model cache
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop: "{{ voice_translator_paths }}"

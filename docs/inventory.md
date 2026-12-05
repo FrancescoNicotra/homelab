@@ -30,7 +30,7 @@ This is the "before" picture: every line here ends up either **codified** in thi
 | Samba `[video]` | systemd (smbd/nmbd) | 139, 445 | **Keep** | Ansible role, share `/srv/video` (18 GB) |
 | DuckDNS | systemd timer + curl script | — | **Keep** | Ansible role, token in SOPS |
 | fail2ban / UFW / unattended-upgrades | systemd | — | **Keep** | Ansible `hardening` / `common` roles |
-| voice_translator (FastAPI, Whisper, XTTS) | systemd `voice-service`, venv | 8000 | **Keep** | Stays on host (bursty ML); exposed through Traefik |
+| voice_translator (FastAPI, Whisper, XTTS) | systemd `voice-service`, venv | 8000 | **Removed** (2026-12-05) | Retired by the owner; code archived on the admin machine |
 | Amorini (Next.js 16, SQLite) | systemd `amorini`, nvm Node 25 | 3000 (localhost) | **Keep** | k3s Deployment, image on GHCR, SQLite on PVC |
 | CouchDB 3.4 ("second brain") | Docker, cron backup 03:15 UTC | 5984 (all interfaces) | **Keep** | k3s StatefulSet behind HTTPS Ingress |
 | Immich v2 | Docker Compose, **stopped** (227 MB library) | 2283 | **Keep** | Clean install in k3s (Helm + CloudNativePG) |

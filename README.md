@@ -4,7 +4,7 @@ A self-hosted Ubuntu home server rebuilt as code: Ansible configures the host, k
 
 [![lint](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml/badge.svg)](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml)
 
-> **Status:** Phase 2 done on 2026-12-04: k3s v1.37 installed by Ansible, ArgoCD manages itself and every app from `clusters/homelab`, cert-manager serves a Let's Encrypt wildcard certificate for `*.home.francesconicotra.com`, and a commit to `main` reached the cluster in about two minutes with no `kubectl` ([runbook](docs/runbooks/k3s-argocd.md)). Authelia (SSO, 2FA) is in front of the apps and ArgoCD logs in through it ([runbook](docs/runbooks/authelia.md)). In progress: Phase 3, moving CouchDB, Amorini, voice_translator and Immich into k3s ([CouchDB runbook](docs/runbooks/couchdb.md)). See the [roadmap](#roadmap).
+> **Status:** Phase 2 done on 2026-12-04: k3s v1.37 installed by Ansible, ArgoCD manages itself and every app from `clusters/homelab`, cert-manager serves a Let's Encrypt wildcard certificate for `*.home.francesconicotra.com`, and a commit to `main` reached the cluster in about two minutes with no `kubectl` ([runbook](docs/runbooks/k3s-argocd.md)). Authelia (SSO, 2FA) is in front of the apps and ArgoCD logs in through it ([runbook](docs/runbooks/authelia.md)). In progress: Phase 3: CouchDB and Amorini already run in k3s ([CouchDB](docs/runbooks/couchdb.md), [Amorini](docs/runbooks/amorini.md)), Immich next; voice_translator retired. See the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -13,7 +13,7 @@ flowchart LR
   you[Phone / laptop] -- WireGuard --> host
   subgraph host[homehub · Ubuntu 24.04 · Ansible]
     direction TB
-    wg[WireGuard] ~~~ dns[dnsmasq] ~~~ smb[Samba] ~~~ voice[voice_translator]
+    wg[WireGuard] ~~~ dns[dnsmasq] ~~~ smb[Samba]
     subgraph k3s[k3s · ArgoCD]
       traefik[Traefik + cert-manager] --> apps[Immich · Amorini · CouchDB]
       obs[Prometheus · Grafana · Loki]
