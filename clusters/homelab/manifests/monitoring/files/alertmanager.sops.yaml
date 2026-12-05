@@ -11,8 +11,8 @@ route:
 receivers:
     - name: telegram
       telegram_configs:
-        - bot_token: ENC[AES256_GCM,data:95FUbsDSzQn2GQ==,iv:BW7PD7/rInWz9PqFmD2x2Uevkm6EFNGrn+OO50YoGDY=,tag:RTNqKgXq0uoUdKr5oIYc3w==,type:str]
-          chat_id: ENC[AES256_GCM,data:ZA==,iv:f0HPPJe+kl7UchqSuXeX8PRe2VHllOVisDt4P7Y+YXs=,tag:x2yADvSUDB5x1Y3I+Nkm9Q==,type:int]
+        - bot_token: ENC[AES256_GCM,data:/KLPMYBt4bK+m8SgNFhg8pbyWbxmzERCQ/ND3jJLgzeE50QiAX6WU1/sGGN99g==,iv:C6qDnJp7BKfw6KGJos83UgiB/0+hIgBtDVBBL5lxxhA=,tag:4G7QPyAwjMvf464NphWUaw==,type:str]
+          chat_id: ENC[AES256_GCM,data:HtfmJ2Y0PuLl,iv:uP+frAbAf/T1Dhs+553jlRTKztX0v3W1lY70Gs7ps2E=,tag:AbbjxuXqBKEjFDH48STCzA==,type:float]
           parse_mode: HTML
           send_resolved: true
           # Every alert carries a summary and a runbook link (docs/runbooks/alerts.md).
@@ -100,6 +100,6 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age1pq18053t6vphrw3gq7rsxrlv7qnpc9y4402f2ngjvmhkg566kfcsys92k9j06eqcuu2qymwdqqutmcj0kyjjdwas4xeu6cgpkd7x0aza569n80zc22gpdwg7mzpk8utkmznfh94jw38v96jp4es9fu3lyfk8yejrnuct2zzlyrvm5q2lerptqk35tt8ssrks9wzs24gyt282485whsvzphzhdpwjc6m3vs4ctuuqyzegeyqxynauw4z2h6sjsp93sy5vyewvjg2uluqdn78x0g43r9nk5fl47mpu0z6rw6zj4zncqda8ylnagcvuscgnawzzcvn4g0nc49rxcu3s22fy57jxxk9ke3ccw346tzutywq72ce4gpmxnpd9f383d64nx6ypd3e8wkezt2gssp5fpj83yehyllpjfqs2g79tycjnvuef6mz025pn3yzs7hc2c96jd3m5czttt5ypv6u0dxzz2zfnp296hpmqq36j0cz5f45cg906f2x7ntg74hue38akzdcw6f5qxjmu7mk289ps873gyfg3gtya4gunnanhl0scex0wmzcus8asct0vgyv9qk8dj4qh87dt2rzrpz0wfgnmau3taxp2cl2apq2usnuf8trmc86dt7egdcdc2g0xk47ygafdadq2vrfzhvdmnqp6dfpfrvx554melwvj9yhv3lkg46kty25v759zs3shwzfeqh88e3f4jp3qhyc0rk7e9yevp7nmvxxv8undfhms4ths3qz7vez0qggqapu2skshh7q8qwrh99t9ytkmzpsyclurpup5sfhr2wqpyy7tlercjzsw294ey3nr9p3rjrhwc9fgua982qk4z82y3q5t5my9fwfq9uncthjsnysfz5yrmr32p6ehfyggte38trdkevlt3654j5yn5f4vr78cj23cf3s2dpkugvnlkqsyw88xtjhkpuzqyuphma5ecymd2x70gtzavj0ce25t7ryfudfkca7kkfx7yr304m5qlgv3wmg53pntgrs2nx2azvjk3cfgfcgfpcfcczdef7jygpr0sz4mzlxpepvjm7npw37cgmm2lyrj77r2ghhe2v6fp8jcgn33fmgrl8r88sjsjsgc0y0pwvweunflhds03mg3zmukp3zrc64amtexymut8p4dr2wjs66h4wyt7c8rwhcvkqvtsjyu5mhde4n98dqgg7x2zj8j6hdqsegquasf92nay090n04qpxtqdn04qq2pwz5tk793zzsq476qeqptzxvpdn3ussz4qdpnwapgjz4yptgkatg04fcnhwd0jpmqcw4344e775f62snzd4eyjqrqus779rwyjgyzy0jh447g4tdaz2e522sa3tf8vh537jd8005pxzrrpjmamrhn5uqztdmfqn3r3c7e5zuzpzcdgyy9ce0y3rl3qt7x7qxa2jhzf5u0d5d2rym9d3cw743u0g4tzy5c3mn00kscfm93v7vjn9e240nrjxaey2kkxsrdur024cz43jjs5gg2zqq6kr5qq2hd0uxsltgjrnfxekzjrq6tjp8f03p22e6zj7rg4qfqpjnzerrvsecarzvyuzax330ugahvs6p6jgf705vraqay3mazk0qwf45k0nx29wej24f2pltjkt4s7jqjkrcp4ahy6ss89ewls65s2qufa2q93m3emn7sfylmywmkqtjp23f0rdxfpdp2t8sq7msad9uuspfnju4f58tkscmy4eymcrn6szp0vgzwa02v9swj6t5k6rdfh6c7fnsef0rvcvf6pfje6cu482fnvtgn80p42tt8vs033qs202j97rczdgxhftd0y0kq23mfjml30vq3uhd57ll97mqfq2v2983plw58062m2faztux5m30pafefpx0f2pj929vsadchwlj4v5hjt3r5p6ezval7x4zf4y0wcgc0c3c
     encrypted_regex: ^(bot_token|chat_id)$
-    lastmodified: "2026-12-05T20:43:10Z"
-    mac: ENC[AES256_GCM,data:h0GKqGQiYMqQ4D//jzQxHmZ9ymmQx6VmT9dtieZCrJjJelU3Q4Dd18pfbl9/DG2yFazyhOK+YYXGg1YB2cxx5vnDUOAsQ99/dn4buQqEHcXHDNtyko9NkqHTs2toZv5CKn7CI1cjpQxTlntxYvCWc8MW0kbWjs3+3bM2p9fptbo=,iv:zPgALKTj/uhdmiIMA06ZAvvHRL47KjZ6acVpuWqeRqI=,tag:E93AGHS4uJtqdDrAy5LUxQ==,type:str]
+    lastmodified: "2026-12-05T20:56:27Z"
+    mac: ENC[AES256_GCM,data:H0IeYWBwrmV69k490px8OVJXDoyjSzyygS4OcNZgRn2D44S2xwvtvbl4RO5772E73DID1pSIqpGZ/D+tJQ3sNZc9qOW4NvoLilLjlvj1a0ARJGJLw7hodaL0QyQqi8ESJz4D4FQgO3zjTDphg49bbIa0BBS5eF5DcFLucK8Fvq0=,iv:weadSD4yjFcEqSoTRvMdYUBpyEeT1Hpmt+5bsHoH6cY=,tag:F6b+ytRTExA5xI+3sI85Gw==,type:str]
     version: 3.13.3
