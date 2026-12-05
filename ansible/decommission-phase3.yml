@@ -83,8 +83,13 @@
       # Immich under Docker, never restarted: database dumps and thumbnails, no originals.
       - name: immich-docker
         paths: [/home/fra/server]
+      # Docker's settings and named volumes, without the image layers (they can be pulled again).
       - name: docker
         paths: [/home/fra/wg-easy, /var/snap/docker, /home/fra/snap/docker]
+        exclude:
+          - /var/snap/docker/common/var-lib-docker/overlay2
+          - /var/snap/docker/common/var-lib-docker/image
+          - /var/snap/docker/common/var-lib-docker/buildkit
       # Caddy: configuration and the certificate of its local CA (amorini.home.arpa).
       - name: caddy
         paths: [/etc/caddy, /home/fra/caddy-root.crt]
@@ -189,6 +194,8 @@
       - /home/fra/wg-easy
       - /home/fra/snap/docker
       - /home/fra/redm
+      # Nightly dump of the RedM database, run by root's cron (MariaDB is gone).
+      - /usr/local/bin/redm-backup.sh
       # CouchDB under Docker. backup.sh and .env stay until Phase 5 (restic).
       - /home/fra/couchdb/data
       - /home/fra/couchdb/etc
