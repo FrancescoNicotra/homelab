@@ -118,3 +118,6 @@ kubelet runs with `system-reserved`, `kube-reserved` and eviction thresholds, so
 | 2026-12-04 | Amorini image for linux/amd64 only (deviation from the plan's multi-arch) | amd64 + arm64: Next.js bundles only the build platform's native binaries, so arm64 needs an emulated build and doubles the 500 MB of free storage. Revisit for the Phase 6 drill on the Mac |
 | 2026-12-04 | Amorini's database migrations applied by the app at start (`instrumentation.ts`) | A manual `drizzle-kit migrate` after each deploy: drizzle-kit is not in the image, and a forgotten step breaks the app |
 | 2026-12-05 | voice_translator retired at the owner's request; code archived on the admin machine | Keep it on the host behind Traefik, as planned: RAM and attack surface for an unused app |
+| 2026-12-05 | Immich from plain manifests (server, machine learning, Valkey), v3.4.2 | The official chart (planned): its default image lags (v3.2), it would need Helm inside kustomize or a second source, and its config Secret could not carry KSOPS's hash |
+| 2026-12-05 | Immich behind its own login with OIDC to Authelia, no forward-auth | Forward-auth: the mobile app and API keys cannot pass a login page |
+| 2026-12-05 | Immich settings in a file where SOPS encrypts only `oauth.clientSecret` | All settings in an encrypted Secret: unreadable diffs. Settings in the web UI: not as code |
