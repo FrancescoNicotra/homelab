@@ -1,4 +1,4 @@
-# Immich: https://immich.home.francesconicotra.com:8443
+# Immich: https://immich.home.francesconicotra.com
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

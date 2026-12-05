@@ -1,4 +1,4 @@
-# Amorini: https://amorini.home.francesconicotra.com:8443
+# Amorini: https://amorini.home.francesconicotra.com
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

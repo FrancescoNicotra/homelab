@@ -1,4 +1,4 @@
-# Smoke test for the GitOps loop and TLS: https://whoami.home.francesconicotra.com:8443
+# Smoke test for the GitOps loop and TLS: https://whoami.home.francesconicotra.com
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

@@ -1,7 +1,7 @@
 # CouchDB
 
 Sync server for Obsidian Self-hosted LiveSync (database `secondbrain`).
-URL for LiveSync: `https://couchdb.home.francesconicotra.com:8443` (port 8443 until Phase 3's cutover).
+URL for LiveSync: `https://couchdb.home.francesconicotra.com`.
 
 | What | Where |
 | --- | --- |
@@ -21,7 +21,7 @@ the server.
 | Check | Command | Healthy |
 | --- | --- | --- |
 | Pod | `kubectl --kubeconfig ~/.kube/homehub.yaml -n couchdb get pods` | `1/1 Running` |
-| Login required | `curl -s -o /dev/null -w '%{http_code}\n' https://couchdb.home.francesconicotra.com:8443/_all_dbs` | `401` |
+| Login required | `curl -s -o /dev/null -w '%{http_code}\n' https://couchdb.home.francesconicotra.com/_all_dbs` | `401` |
 
 ## Migration from Docker (done 2026-12-04)
 

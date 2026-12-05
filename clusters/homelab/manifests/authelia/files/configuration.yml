@@ -56,10 +56,9 @@ session:
   expiration: 12 hours
   remember_me: 1 month
   cookies:
-    # Port 8443 until Traefik moves to 443 in Phase 3.
     - domain: home.francesconicotra.com
-      authelia_url: https://auth.home.francesconicotra.com:8443
-      default_redirection_url: https://whoami.home.francesconicotra.com:8443
+      authelia_url: https://auth.home.francesconicotra.com
+      default_redirection_url: https://whoami.home.francesconicotra.com
 
 # Three wrong passwords in 10 minutes lock the user out for an hour.
 regulation:
@@ -112,7 +111,7 @@ identity_providers:
         claims_policy: argocd
         consent_mode: implicit
         redirect_uris:
-          - https://argocd.home.francesconicotra.com:8443/auth/callback
+          - https://argocd.home.francesconicotra.com/auth/callback
         scopes: [openid, profile, email, groups]
         response_types: [code]
         grant_types: [authorization_code]
@@ -127,8 +126,8 @@ identity_providers:
         require_pkce: true
         pkce_challenge_method: S256
         redirect_uris:
-          - https://immich.home.francesconicotra.com:8443/auth/login
-          - https://immich.home.francesconicotra.com:8443/user-settings
+          - https://immich.home.francesconicotra.com/auth/login
+          - https://immich.home.francesconicotra.com/user-settings
           # The mobile app.
           - app.immich:///oauth-callback
         scopes: [openid, profile, email]

@@ -1,7 +1,6 @@
 # Immich
 
-Photos and videos. URL: `https://immich.home.francesconicotra.com:8443` (port 8443 until
-Phase 3's cutover); the mobile app uses the same address (through the VPN outside home).
+Photos and videos. URL: `https://immich.home.francesconicotra.com`; the mobile app uses the same address (through the VPN outside home).
 
 | What | Where |
 | --- | --- |
@@ -35,8 +34,8 @@ new VectorChord means a new `vchord-scratch` image in `database.yaml`.
 | --- | --- | --- |
 | Pods | `kubectl --kubeconfig ~/.kube/homehub.yaml -n immich get pods` | all `Running` |
 | Database | `kubectl --kubeconfig ~/.kube/homehub.yaml -n immich get cluster` | `Cluster in healthy state` |
-| Version | `curl -s https://immich.home.francesconicotra.com:8443/api/server/version` | the deployed version |
-| Login | `curl -s https://immich.home.francesconicotra.com:8443/api/server/features \| jq .oauth` | `true` |
+| Version | `curl -s https://immich.home.francesconicotra.com/api/server/version` | the deployed version |
+| Login | `curl -s https://immich.home.francesconicotra.com/api/server/features \| jq .oauth` | `true` |
 
 ## Memory
 

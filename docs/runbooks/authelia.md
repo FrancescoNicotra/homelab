@@ -1,7 +1,7 @@
 # Authelia
 
 Single sign-on with a second factor in front of the apps in k3s.
-Portal: `https://auth.home.francesconicotra.com:8443` (port 8443 until Phase 3).
+Portal: `https://auth.home.francesconicotra.com`.
 
 | What | Where |
 | --- | --- |
@@ -68,7 +68,7 @@ a phone does not lock anyone out.
 | --- | --- | --- |
 | Pod | `kubectl --kubeconfig ~/.kube/homehub.yaml -n authelia get pods` | `1/1 Running` |
 | Logs | `kubectl --kubeconfig ~/.kube/homehub.yaml -n authelia logs deploy/authelia` | no `level=error` |
-| Protection | `curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://whoami.home.francesconicotra.com:8443` | `302` to `https://auth.home…` |
+| Protection | `curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://whoami.home.francesconicotra.com` | `302` to `https://auth.home…` |
 
 ## Troubleshooting
 

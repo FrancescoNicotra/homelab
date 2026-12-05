@@ -1,4 +1,4 @@
-# CouchDB for Obsidian LiveSync: https://couchdb.home.francesconicotra.com:8443
+# CouchDB for Obsidian LiveSync: https://couchdb.home.francesconicotra.com
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

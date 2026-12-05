@@ -1,7 +1,7 @@
 # Amorini
 
 The couple's shared app (events, expenses, groceries, push notifications): Next.js with SQLite.
-URL: `https://amorini.home.francesconicotra.com:8443` (port 8443 until Phase 3's cutover),
+URL: `https://amorini.home.francesconicotra.com`,
 behind Authelia (password and second factor), then Amorini's own login.
 
 | What | Where |
@@ -38,7 +38,7 @@ when the token expires; only the next image pull fails (`ImagePullBackOff`).
 | --- | --- | --- |
 | Pod | `kubectl --kubeconfig ~/.kube/homehub.yaml -n amorini get pods` | `1/1 Running` |
 | Logs | `kubectl --kubeconfig ~/.kube/homehub.yaml -n amorini logs deploy/amorini` | `Database migrations applied`, no errors |
-| Protection | `curl -s -o /dev/null -w '%{http_code}\n' https://amorini.home.francesconicotra.com:8443` | `302` to Authelia |
+| Protection | `curl -s -o /dev/null -w '%{http_code}\n' https://amorini.home.francesconicotra.com` | `302` to Authelia |
 
 ## Migration from systemd (done 2026-12-05)
 

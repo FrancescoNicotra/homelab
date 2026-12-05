@@ -11,10 +11,10 @@ else pulled from `clusters/homelab` on `main`.
 | Cluster age key (KSOPS) | `ansible/group_vars/homehub/argocd.sops.yml` → Secret `argocd/sops-age` |
 | Applications | `clusters/homelab/apps/*.yaml` (app of apps: `clusters/homelab/bootstrap/root-app.yaml`) |
 
-URLs (port 8443 until Phase 3 moves Traefik to 443):
+URLs (Traefik on 443; port 80 redirects to HTTPS):
 
-- ArgoCD: `https://argocd.home.francesconicotra.com:8443` (login through Authelia, see [authelia.md](authelia.md))
-- Smoke test: `https://whoami.home.francesconicotra.com:8443`
+- ArgoCD: `https://argocd.home.francesconicotra.com` (login through Authelia, see [authelia.md](authelia.md))
+- Smoke test: `https://whoami.home.francesconicotra.com`
 
 ## Build from scratch
 
@@ -49,7 +49,7 @@ From here on, a push to `main` is a deploy. ArgoCD polls every 3 minutes (measur
 | Node | `kubectl --context homehub get nodes` | `Ready` |
 | Apps | `kubectl --context homehub -n argocd get applications` | all `Synced` and `Healthy` |
 | Certificate | `kubectl --context homehub -n kube-system get certificate wildcard-home` | `READY True` |
-| TLS from a client | `curl -sv https://whoami.home.francesconicotra.com:8443 2>&1 \| grep -e issuer -e Name:` | issuer Let's Encrypt, `Name: homehub-gitops-…` |
+| TLS from a client | `curl -sv https://whoami.home.francesconicotra.com 2>&1 \| grep -e issuer -e Name:` | issuer Let's Encrypt, `Name: homehub-gitops-…` |
 | Memory | `kubectl --context homehub top node` | well under the allocatable memory |
 
 A Certificate stuck in `False`: `kubectl -n kube-system describe certificaterequest,order,challenge`.

@@ -1,5 +1,5 @@
 # Single sign-on with a second factor in front of every app:
-# https://auth.home.francesconicotra.com:8443
+# https://auth.home.francesconicotra.com
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
