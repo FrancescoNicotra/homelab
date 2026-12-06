@@ -9,6 +9,10 @@ k3s_service_cidr: 10.43.0.0/16
 
 # One directory for every PersistentVolume, so backups have a single source (Phase 5).
 k3s_storage_dir: /srv/k3s-data
+# restic repository written by the backup CronJob (root) and pulled by the admin
+# machine over SSH as the admin user: setgid group, so new files stay readable to it.
+k3s_backup_dir: /srv/backups/restic
+k3s_backup_reader_group: "{{ ansible_user }}"
 
 # Traefik owns 80 and 443 since Phase 3 (Caddy removed). Port 80 only redirects to HTTPS.
 k3s_traefik_http_port: 80

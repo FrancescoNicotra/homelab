@@ -1,0 +1,42 @@
+# Backup freshness SLO, the input of Sloth (https://sloth.dev). Generate the rules with
+#   scripts/slo-generate.sh
+# The SLI is the restic CronJob's last successful run, from kube-state-metrics:
+# a sample is bad while that run is older than 26 hours (one night missed, plus
+# two hours of slack). No extra exporter, no metric for the job to push.
+apiVersion: sloth.slok.dev/v1
+kind: PrometheusServiceLevel
+metadata:
+  name: backups
+  namespace: monitoring
+spec:
+  service: backups
+  labels:
+    owner: homelab
+  slos:
+    - name: freshness
+      # 99% of 30 days: about 7 hours with a stale backup a month.
+      objective: 99
+      description: The last successful backup on the server is younger than 26 hours, 30 days.
+      sli:
+        raw:
+          # Before the first success there is no last-success time: count from
+          # the CronJob's creation instead.
+          errorRatioQuery: |
+            avg_over_time((
+              time() - max(
+                kube_cronjob_status_last_successful_time{namespace="backup",cronjob="restic-backup"}
+                or kube_cronjob_created{namespace="backup",cronjob="restic-backup"}
+              ) > bool 26 * 3600
+            )[{{.window}}:5m])
+      alerting:
+        name: BackupTooOld
+        annotations:
+          summary: The last successful backup is older than 26 hours.
+          runbook_url: https://github.com/FrancescoNicotra/homelab/blob/main/docs/runbooks/alerts.md#backuptooold
+        # Fast burn: fires about ten minutes after the backup turns 26 hours old.
+        pageAlert:
+          labels:
+            severity: critical
+        ticketAlert:
+          labels:
+            severity: warning

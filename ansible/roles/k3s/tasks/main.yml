@@ -42,6 +42,20 @@
     group: root
     mode: "0700"
 
+- name: Create the backup directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ k3s_backup_dir | dirname }}", group: "{{ k3s_backup_reader_group }}", mode: "0750" }
+    # setgid: files restic creates belong to the reader group (read-only for it).
+    - { path: "{{ k3s_backup_dir }}", group: "{{ k3s_backup_reader_group }}", mode: "2750" }
+  loop_control:
+    label: "{{ item.path }}"
+
 - name: Write the k3s configuration
   ansible.builtin.template:
     src: config.yaml.j2

@@ -14,12 +14,35 @@ Immich answers with 5xx fast enough to spend its monthly error budget early
 (objective: 99% of requests without a 5xx over 30 days). `severity=critical`: the budget
 goes in hours (fast burn, 1h/5m and 6h/30m windows); `severity=warning`: in days (slow burn).
 
-1. Grafana → Homelab → *SLO · Immich*: when did the 5xx start, which status codes.
+1. Grafana → Homelab → *SLOs*: when did the 5xx start, which status codes.
 2. `kubectl -n immich get pods`: a server restarting or not ready answers 502/503 at Traefik.
 3. Logs: `{namespace="immich", container="immich-server"} |= "ERROR"`.
 4. Database: `kubectl -n immich get cluster immich-database` must be healthy; Valkey and
    machine learning pods running.
 5. Out of memory: `kubectl -n immich describe pod <server>` shows `OOMKilled`; see HostMemoryLow.
+
+## BackupTooOld
+
+The last successful run of the nightly backup (CronJob `backup/restic-backup`, 03:30
+Europe/Rome) is older than 26 hours: one night missed. SLO in `slos/backups.yaml`.
+Until it runs again, a lost disk or a bad change loses more than a day of data,
+and the Mac has nothing new to copy.
+
+1. Grafana → Homelab → *SLOs*, row *Backups*; then `kubectl -n backup get cronjob,jobs,pods`:
+   did a job run, and how did it end?
+2. `kubectl -n backup logs job/<job> -c restic` (and `-c sqlite-snapshot`); or Grafana →
+   Loki `{namespace="backup"}`. Each step prints `--> restic <command>`,
+   and failures `ERROR:`.
+3. Usual causes:
+   - `repository is already locked`: someone else holds the lock, for example a restore
+     or the Mac's copy running (`scripts/restic-mac.sh --server list locks`). Each run
+     removes the stale locks of a run killed halfway by itself.
+   - `no Immich database dump younger than 26 h`: Immich's own backup job stopped
+     (Immich → Administration → Settings → Backup).
+   - `hostPath type check failed: /srv/backups/restic`: the directory is missing; run the
+     playbook (`roles/k3s`).
+   - No job at all: the server was off at 03:30 and came back more than an hour later.
+4. Run it now: `kubectl -n backup create job --from=cronjob/restic-backup manual-$(date +%s)`.
 
 ## HostUnitDown
 

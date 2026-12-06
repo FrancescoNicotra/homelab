@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: backup
+resources:
+  - namespace.yaml
+  - cronjob.yaml
+# Fixed name: the CronJob mounts it and picks up changes at the next run.
+configMapGenerator:
+  - name: backup-scripts
+    files:
+      - backup.sh=files/backup.sh
+      - sqlite-snapshot.py=files/sqlite-snapshot.py
+    options:
+      disableNameSuffixHash: true
+generators:
+  - secret-generator.yaml
