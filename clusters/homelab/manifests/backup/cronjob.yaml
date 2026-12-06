@@ -61,6 +61,8 @@ spec:
                   mountPath: /staging
                 - name: scripts
                   mountPath: /scripts
+                - name: tmp
+                  mountPath: /tmp
           containers:
             - name: restic
               image: restic/restic:0.20.0
