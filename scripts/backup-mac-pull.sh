@@ -38,7 +38,7 @@ pull() {
     restic -r "$repo" init --copy-chunker-params "${from[@]}" || return 1
   fi
   log "copying the critical snapshots"
-  restic -r "$repo" copy "${from[@]}" --host homehub --tag critical || return 1
+  restic -r "$repo" copy --retry-lock 10m "${from[@]}" --host homehub --tag critical || return 1
   restic -r "$repo" forget --host homehub --tag critical \
     --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --prune || return 1
   mkdir -p "$state" && touch "$marker"

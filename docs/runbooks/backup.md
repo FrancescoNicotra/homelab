@@ -57,7 +57,8 @@ copy). Without them the restic password in git cannot be read, and neither copy 
 ## The copy on the Mac
 
 The Mac pulls over SSH as `fra`; the server has no key to the Mac. `/srv/backups/restic`
-is owned by root with the group `fra` and the setgid bit, so the files the backup job
+is owned by root with the group `fra` and the setgid bit (and `locks/` group-writable:
+restic takes a shared lock even to read), so the files the backup job
 creates stay readable to `fra` (the job runs with `fra`'s group as a supplemental group, so
 its `chmod` keeps the setgid bit).
 

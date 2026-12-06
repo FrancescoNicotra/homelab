@@ -52,10 +52,12 @@ run() {
 # Pulled over SSH by the admin user: the directory is setgid to its group
 # (Ansible, roles/k3s), and a group-readable config file tells restic to create
 # group-readable files from then on.
+# The Mac's restic must also write its lock in locks/ (a shared lock, while it reads).
 if ! restic cat config >/dev/null 2>&1; then
   run init || exit 1
 fi
 chmod -R g+rX /repo
+chmod g+w /repo/locks
 
 # Locks left by a run killed halfway (older than 30 minutes): safe, runs never overlap.
 restic unlock >/dev/null 2>&1
@@ -66,11 +68,13 @@ run backup --host homehub --tag full \
   --exclude "$immich/thumbs" --exclude "$immich/encoded-video" \
   /staging "$couchdb" "$immich"
 run backup --host homehub --tag critical /staging "$couchdb" "$immich/backups"
-run forget --host homehub --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
+# Pruning needs the repository to itself: wait if the Mac is copying.
+run forget --retry-lock 15m --host homehub --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
 if [ "$(date +%u)" = 7 ]; then
-  run check
+  run check --retry-lock 15m
 fi
 chmod -R g+rX /repo
+chmod g+w /repo/locks
 
 if [ "$status" -eq 0 ]; then
   echo "Backup done."
