@@ -19,6 +19,8 @@ common_packages:
   - zip
   - xz-utils
   - sqlite3
+  # Restores on the server read /srv/backups/restic (docs/runbooks/restore.md).
+  - restic
   - dnsutils
   - unattended-upgrades
 

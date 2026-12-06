@@ -61,7 +61,7 @@ multipathd.service       Ubuntu
 packagekit.service       Ubuntu (on demand)
 polkit.service           Ubuntu
 rsyslog.service          Ubuntu
-snapd.service            Ubuntu (rclone snap)
+snapd.service            Ubuntu
 systemd-*.service        Ubuntu
 udisks2.service          Ubuntu
 upower.service           Ubuntu
@@ -81,8 +81,8 @@ cpu-performance.service  roles/common
 '
 
 # The admin's crontab (root's needs sudo: decommission-phase3.yml cleans it).
+# Empty since Phase 5: backups run in the cluster (backup/restic-backup).
 expected_cron='
-couchdb/backup.sh        CouchDB to R2, until Phase 5 (restic)
 '
 
 # --- Collect (one SSH session) -----------------------------------------------

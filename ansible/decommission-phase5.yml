@@ -1,0 +1,51 @@
+# Phase 5: retire the CouchDB backup of the Docker era (JSON exports to Cloudflare
+# R2 with rclone, fra's cron at 03:15), replaced by the restic CronJob
+# (clusters/homelab/manifests/backup). Run once, after the archive is on the Mac:
+#
+#   ssh fra@192.168.1.253 'tar czf - couchdb backups snap/rclone/*/.config/rclone' \
+#     > ~/Backups/homehub-2026-12-06/couchdb-r2-backup.tar.gz
+#   ansible-playbook decommission-phase5.yml -K -e decommission_confirm=yes
+#
+# The R2 bucket stays in Cloudflare: delete it there if no longer wanted.
+- name: Remove the CouchDB to R2 backup (retired 2026-12-06)
+  hosts: homehub
+  become: true
+  gather_facts: false
+  vars:
+    decommission_local_archive: "{{ lookup('env', 'HOME') }}/Backups/homehub-2026-12-06/couchdb-r2-backup.tar.gz"
+  tasks:
+    - name: Require explicit confirmation
+      ansible.builtin.assert:
+        that: decommission_confirm | default('no') == 'yes'
+        fail_msg: Run with -e decommission_confirm=yes once the archive is checked.
+
+    - name: Check that the archive is on the admin machine
+      ansible.builtin.stat:
+        path: "{{ decommission_local_archive }}"
+      delegate_to: localhost
+      become: false
+      register: decommission_archive
+
+    - name: Stop if the archive is missing or empty
+      ansible.builtin.assert:
+        that: decommission_archive.stat.exists and decommission_archive.stat.size > 0
+        fail_msg: "{{ decommission_local_archive }} is missing: archive first (see the top of this file)."
+
+    - name: Remove the cron line from fra's crontab
+      ansible.builtin.lineinfile:
+        path: /var/spool/cron/crontabs/fra
+        regexp: "couchdb/backup\\.sh|^# Backup notturno di CouchDB"
+        state: absent
+
+    - name: Remove the script, its credentials and the JSON exports
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /home/fra/couchdb
+        - /home/fra/backups
+
+    - name: Remove the rclone snap and its configuration (R2 credentials)
+      community.general.snap:
+        name: rclone
+        state: absent

@@ -4,7 +4,7 @@ A self-hosted Ubuntu home server rebuilt as code: Ansible configures the host, k
 
 [![lint](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml/badge.svg)](https://github.com/FrancescoNicotra/homelab/actions/workflows/lint.yml)
 
-> **Status:** Phase 4 done on 2026-12-05: Prometheus, Alertmanager, Grafana (login through Authelia), Loki and Grafana Alloy run in k3s; ten alerts and Immich's SLO (Sloth, multi-window burn rate) reach Telegram with a link to their runbook, verified with a test alert ([monitoring](docs/runbooks/monitoring.md), [alerts](docs/runbooks/alerts.md)). Phase 3 (2026-12-05): Immich, Amorini and CouchDB run in k3s behind Authelia, Traefik on 443, Docker and Caddy gone, `scripts/drift-check.sh` finds nothing undefined on the server. Next: Phase 5, backup and restore. See the [roadmap](#roadmap).
+> **Status:** Phase 5 done on 2026-12-06: a nightly restic CronJob saves every app's data on the server, the admin Mac pulls a copy without Immich's photos every 6 hours, a backup-freshness SLO alerts on Telegram, and a restore on a fresh Ubuntu VM took 1 min 42 s from empty VM to verified data ([backup](docs/runbooks/backup.md), [restore](docs/runbooks/restore.md)). Phase 4 (2026-12-05): Prometheus, Alertmanager, Grafana, Loki and Alloy in k3s, alerts with runbooks on Telegram. Phase 3 (2026-12-05): every app in k3s behind Authelia, Docker and Caddy gone. Next: Phase 6, rebuild from scratch, timed. See the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -34,7 +34,7 @@ _Filled in during Phase 6 with the measured time._
 | Service | SLI | Objective (30 days) |
 | --- | --- | --- |
 | Immich | HTTP requests without 5xx | 99% |
-| Backups | Last successful backup younger than 26 h | always |
+| Backups | Last successful backup younger than 26 h | 99% |
 
 ## Decisions and trade-offs
 
@@ -50,7 +50,8 @@ _Filled in during Phase 6 with the measured time._
 ansible/            host configuration (inventory, roles, site.yml)
 clusters/homelab/   manifests reconciled by ArgoCD (bootstrap/, apps/)
 docs/               architecture, inventory, runbooks, postmortems
-scripts/            local validation (same checks as CI)
+slos/               SLO definitions (Sloth), rules generated into clusters/
+scripts/            validation (same checks as CI), secrets, drift check, backup copy and restore drill
 .github/workflows/  lint and validation
 ```
 
@@ -78,7 +79,7 @@ Edit secrets with `sops ansible/group_vars/homehub/secrets.sops.yml`.
 - [x] **Phase 2** k3s + ArgoCD + cert-manager. Done when a commit on `main` changes an app with no manual `kubectl apply` (2026-12-04).
 - [x] **Phase 3** Authelia (SSO, 2FA) in front of every app, then migrate Immich, Amorini and CouchDB and remove Docker and Caddy. Done when nothing runs that is not defined here: `scripts/drift-check.sh` passes (2026-12-05).
 - [x] **Phase 4** Observability: Prometheus, Grafana, Loki, SLOs with Sloth, Telegram alerts. Done when a test alert reaches Telegram with a runbook link (2026-12-05).
-- [ ] **Phase 5** Backups with restic and a timed restore test.
+- [x] **Phase 5** Backups with restic and a timed restore test. Done when `docs/runbooks/restore.md` holds the procedure and the measured time: 1 min 42 s from an empty VM to verified data (2026-12-06).
 - [ ] **Phase 6** Disaster recovery drill on a clean VM, with the measured time.
 
 ## Runbooks and postmortems
