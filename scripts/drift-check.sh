@@ -30,6 +30,7 @@ udp 51820 net   wireguard: wg0
 tcp 6443 net    k3s: API server
 tcp 10250 net   k3s: kubelet
 udp 8472 net    k3s: flannel VXLAN
+tcp 9100 net    monitoring: node-exporter (host network; UFW keeps it off the LAN)
 tcp 53 lo       Ubuntu: systemd-resolved stub
 udp 53 lo       Ubuntu: systemd-resolved stub
 tcp 6444 lo     k3s: supervisor
