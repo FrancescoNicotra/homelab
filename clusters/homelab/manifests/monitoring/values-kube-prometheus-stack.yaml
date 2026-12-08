@@ -105,6 +105,12 @@ alertmanager:
             requests:
               storage: 256Mi
 
+# The node is Linux: the chart's dashboards for AIX and macOS nodes are noise.
+nodeExporter:
+  operatingSystems:
+    aix: {enabled: false}
+    darwin: {enabled: false}
+
 kube-state-metrics:
   resources:
     requests: {cpu: 10m, memory: 32Mi}
@@ -160,6 +166,10 @@ grafana:
       label: grafana_dashboard
       searchNamespace: ALL
       folderAnnotation: grafana_folder
+      # The chart's own dashboards (Kubernetes resources, node, Prometheus) go
+      # to their own folder; ours are in Homelab (kustomization.yaml).
+      annotations:
+        grafana_folder: Kubernetes
       provider:
         foldersFromFilesStructure: true
     datasources:
@@ -194,6 +204,9 @@ grafana:
   grafana.ini:
     server:
       root_url: https://grafana.home.francesconicotra.com
+    # Home page: the Homelab overview, as the sidecar writes it to disk.
+    dashboards:
+      default_home_dashboard_path: /tmp/dashboards/Homelab/homelab-overview.json
     analytics:
       reporting_enabled: false
       check_for_updates: false

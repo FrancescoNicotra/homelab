@@ -16,6 +16,21 @@ Grafana: `https://grafana.home.francesconicotra.com` (login through Authelia, ad
 Sizing for one node: 60 s scrapes, 7 days and at most 4 GB of metrics, 7 days of logs.
 The chart's ~150 default alerts are off; its recording rules stay for the bundled dashboards.
 
+## Dashboards
+
+Dashboards as code: JSON files in `manifests/monitoring/dashboards/`, loaded by Grafana's
+sidecar from the ConfigMap `dashboard-homelab`. Grafana does not save changes made in the
+browser: edit the JSON (or export it from Grafana after a change), commit, push.
+
+| Folder | Dashboard | For |
+| --- | --- | --- |
+| Homelab | **Overview** (home page) | Open problems (alerts, Argo CD, host services, backup, certificate), CPU, memory, disk, temperatures, network, memory by namespace, restarts |
+| Homelab | **Apps** | Per app, from Traefik: requests, 5xx share, 95th percentile response time, traffic, status codes. CPU and memory by namespace, memory against each container's limit, OOM kills |
+| Homelab | **Logs and access** | Logins refused by Authelia, SSH logins, log volume and errors by namespace, logs with a text filter |
+| Homelab | **SLOs** | Error budgets of Immich and of the backups |
+| Homelab | **Host services** | systemd units outside k3s and their journal |
+| Kubernetes | The chart's own | Details by cluster, namespace, pod, node; Prometheus, CoreDNS, kubelet |
+
 ## Checks
 
 | Check | Command | Healthy |

@@ -15,6 +15,9 @@ configMapGenerator:
   # grafana_dashboard, into the folder named by grafana_folder.
   - name: dashboard-homelab
     files:
+      - dashboards/homelab-overview.json
+      - dashboards/homelab-apps.json
+      - dashboards/homelab-logs.json
       - dashboards/homelab-slo.json
       - dashboards/homelab-host.json
     options:
